@@ -1,0 +1,41 @@
+# Environment secrets & local configuration
+.env
+.env.*
+!.env.example
+
+# SQLite databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Uploaded runtime files
+campusops/uploads/*
+!campusops/uploads/.gitkeep
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Legacy standalone AcadLoop files in repository root (superseded by campusops/acadloop/)
+/academia_client.py
+/attendance_service_v2.py
+/calendar_service.py
+/course_service.py
+/decoder.py
+/main.py
+/marks_service.py
+/portal_client.py
+/profile_service.py
+/timetable_service.py
+/test_screen.png

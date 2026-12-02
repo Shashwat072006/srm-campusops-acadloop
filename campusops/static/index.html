@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusOps · SRM Campus Intelligence</title>
+  <meta name="description" content="CampusOps — SRM Hostel Service Desk, Resource Booking, and AcadLoop on One Tree">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Inter:wght@300;400;500;600&display=swap">
+  <link rel="stylesheet" href="css/cortex.css?v=cortex_env_v5">
+</head>
+<body class="env-day" id="cortex-body">
+
+  <!-- ── Dynamic Time-Aware Environment Layer ────── -->
+  <div id="env-canvas-container" class="env-canvas-container">
+    <div id="celestial-orb" class="celestial-orb"></div>
+    <div id="env-particles" class="env-particles"></div>
+    <!-- Layered Silhouette Hills SVG with Dynamic Color Fill -->
+    <svg class="hills-layer hill-back" viewBox="0 0 1440 320" preserveAspectRatio="none">
+      <path id="hill-back-path" fill="var(--env-hill-back, #153e2d)" d="M0,192L80,181.3C160,171,320,149,480,160C640,171,800,213,960,218.7C1120,224,1280,192,1360,176L1440,160L1440,320L1360,320C1280,320,1120,320,960,320C800,320,640,320,480,320C320,320,160,320,80,320L0,320Z"/>
+    </svg>
+    <svg class="hills-layer hill-front" viewBox="0 0 1440 320" preserveAspectRatio="none">
+      <path id="hill-front-path" fill="var(--env-hill-front, #0d281d)" d="M0,224L120,202.7C240,181,480,139,720,160C960,181,1200,267,1320,309.3L1440,352L1440,320L1320,320C1200,320,960,320,720,320C480,320,240,320,120,320L0,320Z"/>
+    </svg>
+  </div>
+  <script>
+    // Synchronous environment bootstrap to prevent any flash of black on initial load or refresh
+    (function() {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var qTheme = params.get('test_theme');
+        var now = new Date();
+        var h = now.getHours() + now.getMinutes() / 60;
+        var k = (qTheme && ['dawn', 'day', 'sunset', 'night'].indexOf(qTheme) !== -1) ? qTheme : (h >= 5.0 && h < 9.0) ? 'dawn' : (h >= 9.0 && h < 17.0) ? 'day' : (h >= 17.0 && h < 19.5) ? 'sunset' : 'night';
+        var g = {
+          dawn: 'linear-gradient(180deg, #1f1d36 0%, #3f2e56 25%, #864879 50%, #c46869 75%, #e99469 90%, #fbd188 100%)',
+          day: 'linear-gradient(180deg, #0e2a47 0%, #16426f 25%, #24649c 50%, #468ec9 75%, #7cbce6 90%, #b2dcf3 100%)',
+          sunset: 'linear-gradient(180deg, #0b1120 0%, #1c1438 20%, #4a154b 42%, #831843 64%, #b43415 82%, #d95b12 94%, #f59e0b 100%)',
+          night: 'linear-gradient(180deg, #02040a 0%, #060c1c 30%, #0c1836 60%, #102149 85%, #182e61 100%)'
+        };
+        var c = document.getElementById('env-canvas-container');
+        if (c) c.style.background = g[k];
+        document.body.className = 'env-' + k;
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- ── HOME PAGE ─────────────────────────────────── -->
+  <div id="page-home" class="page active">
+
+    <!-- Leaf animation layer -->
+    <div class="leaves-container" id="leaves-container"></div>
+
+    <!-- ── CANOPY / ABOVE-GROUND SECTION ────────────── -->
+    <section class="aboveground-section" id="aboveground-section">
+
+      <!-- Navigation Bar -->
+      <nav class="cortex-nav">
+        <div class="nav-brand">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8fba4e" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          <span class="nav-title">CampusOps</span>
+        </div>
+
+        <ul class="nav-links">
+          <li><a href="#" class="nav-link active" data-page="home" id="nav-home">Home</a></li>
+          <li><a href="#" class="nav-link" data-page="agents" id="nav-agents">Agents</a></li>
+          <li><a href="#" class="nav-link" data-page="insights" id="nav-insights">Insights</a></li>
+          <li><a href="#" class="nav-link" data-page="settings" id="nav-settings">Settings</a></li>
+        </ul>
+
+        <div class="nav-right">
+          <!-- Time-Aware Environment Indicator & Selector -->
+          <div class="env-selector" id="env-selector-menu">
+            <div class="env-status-tag" id="env-status-tag" title="Click to change theme mode">
+              <span class="env-icon">☀️</span>
+              <span class="env-label">Day · Loading...</span>
+            </div>
+            <div class="env-dropdown" id="env-dropdown-list">
+              <div class="env-opt active" id="env-opt-auto" data-mode="auto" onclick="setEnvironmentMode('auto')">
+                <span>⏱️ Auto (Time-based)</span>
+              </div>
+              <div class="env-dropdown-divider"></div>
+              <div class="env-opt" id="env-opt-dawn" data-mode="dawn" onclick="setEnvironmentMode('dawn')">
+                <span>🌄 Dawn</span> <small style="opacity:0.6;font-size:10px;margin-left:8px">05:00 - 09:00</small>
+              </div>
+              <div class="env-opt" id="env-opt-day" data-mode="day" onclick="setEnvironmentMode('day')">
+                <span>☀️ Day</span> <small style="opacity:0.6;font-size:10px;margin-left:8px">09:00 - 17:00</small>
+              </div>
+              <div class="env-opt" id="env-opt-sunset" data-mode="sunset" onclick="setEnvironmentMode('sunset')">
+                <span>🌅 Sunset</span> <small style="opacity:0.6;font-size:10px;margin-left:8px">17:00 - 19:30</small>
+              </div>
+              <div class="env-opt" id="env-opt-night" data-mode="night" onclick="setEnvironmentMode('night')">
+                <span>🌙 Night</span> <small style="opacity:0.6;font-size:10px;margin-left:8px">19:30 - 05:00</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="search-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Search campus...">
+          </div>
+
+          <!-- Notification Bell with live count and dropdown -->
+          <div class="nav-bell-wrapper" id="nav-bell-wrapper" title="Notifications">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <div class="nav-bell-badge" id="nav-bell-badge">0</div>
+            <div class="notif-dropdown" id="nav-notif-dropdown">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:8px">
+                <span style="font-size:12px;font-weight:600">Notifications</span>
+                <a href="#" style="font-size:11px;color:#38bdf8" onclick="event.preventDefault();navigateToRoute('/notifications')">View All</a>
+              </div>
+              <div id="nav-notif-list" style="max-height:220px;overflow-y:auto;font-size:12px">
+                <div style="color:var(--text-muted);text-align:center;padding:12px">No notifications</div>
+              </div>
+            </div>
+          </div>
+
+          <span class="role-nav-pill" id="nav-role-pill">GUEST</span>
+          <div class="profile-avatar" id="global-profile-avatar">?</div>
+        </div>
+      </nav>
+
+      <!-- Hero Copy (Left) -->
+      <div class="hero-copy">
+        <div class="hero-eyebrow">SRM KTR · CAMPUS INTELLIGENCE.</div>
+        <h1 class="hero-headline">One Tree.<br>All Campus<br>Solutions.</h1>
+        <p class="hero-sub">Pick an apple. Your campus, smarter.</p>
+      </div>
+
+      <!-- ── Interactive Tree Stage ───────────────────── -->
+      <div class="tree-stage" id="tree-stage">
+        <!-- High-Res Isolated PNG Tree -->
+        <img src="images/tree_transparent.png" alt="CORTEX Intelligence Tree" class="tree-png-image" id="tree-png-image">
+
+        <!-- ══ ALL 14 CAMPUS & ACADEMIC FRUITS HANGING ON THE TREE ══ -->
+        <div class="apple-hangers" id="apple-hangers">
+
+          <!-- 1. Service Desk (Red) -->
+          <div class="apple-item red-apple" data-agent="research" data-route="/service-desk" style="left:34%;top:20%" id="apple-research" title="Hostel Service Desk">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot red"></span>
+              <span class="tag-name">Service Desk</span>
+            </div>
+          </div>
+
+          <!-- 2. Resource Booking (Purple) -->
+          <div class="apple-item purple-apple" data-agent="analyze" data-route="/resources" style="left:56%;top:15%" id="apple-analyze" title="Smart Resource Booking">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot purple"></span>
+              <span class="tag-name">Resources</span>
+            </div>
+          </div>
+
+          <!-- 3. SRM Academia Sync Hub (Indigo - Center Top) -->
+          <div class="apple-item indigo-apple" data-agent="strategize" data-route="/acadloop" style="left:48%;top:11%" id="apple-strategize" title="SRM Academia Live Sync">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot indigo"></span>
+              <span class="tag-name">AcadLoop Hub</span>
+            </div>
+          </div>
+
+          <!-- 4. Attendance & Bunk Calc (Lime - Top Left) -->
+          <div class="apple-item lime-apple" data-agent="attendance" data-route="/acadloop/attendance" style="left:20%;top:21%" id="apple-attendance" title="Attendance & Bunk Calculator">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot lime"></span>
+              <span class="tag-name">Attendance %</span>
+            </div>
+          </div>
+
+          <!-- 5. Internal Marks (Fuchsia - Top Mid Right) -->
+          <div class="apple-item fuchsia-apple" data-agent="marks" data-route="/acadloop/marks" style="left:64%;top:20%" id="apple-marks" title="Internal Marks & Tests">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot fuchsia"></span>
+              <span class="tag-name">Internal Marks</span>
+            </div>
+          </div>
+
+          <!-- 6. Notifications (Cyan - High Right) -->
+          <div class="apple-item cyan-apple" data-agent="engage" data-route="/notifications" style="left:72%;top:24%" id="apple-engage" title="Live Alert Centre">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot cyan"></span>
+              <span class="tag-name">Notifications</span>
+            </div>
+          </div>
+
+          <!-- 7. Academic Calendar (Orange - Mid Left Outer) -->
+          <div class="apple-item orange-apple" data-agent="calendar" data-route="/resources/calendar" style="left:14%;top:36%" id="apple-calendar" title="Academic Calendar & Day Orders">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot orange"></span>
+              <span class="tag-name">Calendar</span>
+            </div>
+          </div>
+
+          <!-- 8. Class Timetable (Blue - Mid Left) -->
+          <div class="apple-item blue-apple" data-agent="timetable" data-route="/acadloop/timetable" style="left:26%;top:36%" id="apple-timetable" title="Weekly Class Timetable">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot blue"></span>
+              <span class="tag-name">Timetable</span>
+            </div>
+          </div>
+
+          <!-- 9. AI Vision Triage (Violet - Center Left) -->
+          <div class="apple-item violet-apple" data-agent="aitriage" data-route="/service-desk/new?focus=ai" style="left:38%;top:38%" id="apple-aitriage" title="Claude AI Vision Diagnosis">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot violet"></span>
+              <span class="tag-name">AI Vision</span>
+            </div>
+          </div>
+
+          <!-- 10. Conflict Engine (Yellow - Center Right) -->
+          <div class="apple-item yellow-apple" data-agent="conflict" data-route="/resources/book?demo=conflict" style="left:58%;top:36%" id="apple-conflict" title="Booking Conflict Detection">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot yellow"></span>
+              <span class="tag-name">Conflict Check</span>
+            </div>
+          </div>
+
+          <!-- 11. Campus Analytics (Amber - Mid Right Outer) -->
+          <div class="apple-item amber-apple" data-agent="content" data-route="/analytics" style="left:82%;top:38%" id="apple-content" title="Campus Analytics & Heatmaps">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot amber"></span>
+              <span class="tag-name">Analytics</span>
+            </div>
+          </div>
+
+          <!-- 12. Student Profile (Coral - Lower Left) -->
+          <div class="apple-item coral-apple" data-agent="profile" data-route="/acadloop/profile" style="left:20%;top:53%" id="apple-profile" title="Genuine SRM Student Profile">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot coral"></span>
+              <span class="tag-name">SRM Profile</span>
+            </div>
+          </div>
+
+          <!-- 13. Admin & Governance (Emerald - Lower Right) -->
+          <div class="apple-item emerald-apple" data-agent="automate" data-route="/admin" style="left:65%;top:50%" id="apple-automate" title="Campus Administration & Rosters">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot emerald"></span>
+              <span class="tag-name">Admin</span>
+            </div>
+          </div>
+
+          <!-- 14. Account & Security (Mint - Center Trunk Base) -->
+          <div class="apple-item mint-apple" data-agent="compliance" data-route="/account" style="left:48%;top:50%" id="apple-compliance" title="User Account & Persona Switcher">
+            <div class="apple-string"></div>
+            <div class="apple-graphic">
+              <div class="apple-leaf"></div>
+              <div class="apple-body">🍎</div>
+              <div class="apple-glow"></div>
+            </div>
+            <div class="apple-tag">
+              <span class="tag-dot mint"></span>
+              <span class="tag-name">Account</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </section><!-- /aboveground-section -->
+
+
+
+    <!-- ── UNDERGROUND ROOTS SECTION ────────────────── -->
+    <section class="underground-section" id="underground-section">
+
+      <!-- Parallax depth soil layers -->
+      <div class="soil-layer soil-deep"   id="soil-deep"></div>
+      <div class="soil-layer soil-mid"    id="soil-mid"></div>
+      <div class="soil-layer soil-near"   id="soil-near"></div>
+      <div class="soil-particles"         id="soil-particles"></div>
+
+      <div class="underground-canvas-stage">
+
+        <!-- ── LAYER 1 (deepest/slowest parallax) real trunk + fat organic roots SVG -->
+        <div class="parallax-root-layer" id="prl-roots" data-speed="0.25">
+          <svg class="roots-svg" viewBox="0 0 1200 1100" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Trunk Base Gradient: Natural warm brown wood -->
+              <linearGradient id="wood-trunk-top" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%"   stop-color="#8b5e3c" stop-opacity="1" />
+                <stop offset="40%"  stop-color="#6b3f22" stop-opacity="1" />
+                <stop offset="100%" stop-color="#3d2210" stop-opacity="0.95" />
+              </linearGradient>
+
+              <!-- Main Root Gradient: Natural mid brown -->
+              <linearGradient id="wood-root-main" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%"   stop-color="#7c4e2a" stop-opacity="1" />
+                <stop offset="45%"  stop-color="#5a3219" stop-opacity="0.97" />
+                <stop offset="100%" stop-color="#2e1709" stop-opacity="0.9" />
+              </linearGradient>
+
+              <!-- Branch Root Gradient: Slightly lighter brown -->
+              <linearGradient id="wood-root-branch" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%"   stop-color="#8a5830" stop-opacity="0.95" />
+                <stop offset="55%"  stop-color="#59361c" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#301b0d" stop-opacity="0.8" />
+              </linearGradient>
+
+              <!-- Sub-Root Gradient: Dark tendril -->
+              <linearGradient id="wood-root-sub" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%"   stop-color="#9a6540" stop-opacity="0.85" />
+                <stop offset="100%" stop-color="#422512" stop-opacity="0.6" />
+              </linearGradient>
+
+              <!-- Glow Filters for agent tip nodes only -->
+              <filter id="glow-red">    <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="glow-purple"> <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="glow-amber">  <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="glow-cyan">   <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="glow-indigo"> <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="glow-emerald"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="glow-mint">   <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+
+            <!-- ══ CENTRAL TREE TRUNK BASE & JUNCTION (Centered at X=600) ══ -->
+            <!-- Natural Flared Root Collar connecting directly to tree trunk above -->
+            <path d="M 552,-15 C 564,25 574,45 576,70 L 624,70 C 626,45 636,25 648,-15 Z"
+                  fill="url(#wood-trunk-top)" />
+
+            <path d="M 600,-15 C 600,150 600,400 600,800 C 599,910 600,1010 600,1088"
+                  stroke="url(#wood-trunk-top)" stroke-width="48" fill="none" stroke-linecap="round"/>
+            <!-- Bark Detail Strips -->
+            <path d="M 584,-15 C 588,120 592,300 592,500" stroke="rgba(195,138,82,0.35)" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M 600,-15 C 600,120 600,300 600,500" stroke="rgba(35,18,7,0.6)"     stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path d="M 616,-15 C 612,120 609,300 609,500" stroke="rgba(160,105,55,0.3)"  stroke-width="6" fill="none" stroke-linecap="round"/>
+
+            <!-- ══ ROOT 1: DISCOVER (Left Top Surface) ══ -->
+            <path d="M 576,20 C 520,38 440,55 355,90 C 280,125 210,160 140,210 C 90,245 55,270 70,315"
+                  stroke="url(#wood-root-main)" stroke-width="20" fill="none" stroke-linecap="round"/>
+            <path d="M 355,90 C 315,130 273,180 240,235" stroke="url(#wood-root-branch)" stroke-width="9" fill="none" stroke-linecap="round"/>
+            <path d="M 210,160 C 170,203 137,250 115,305" stroke="url(#wood-root-branch)" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path d="M 140,210 C 107,247 83,287 63,337"  stroke="url(#wood-root-sub)"    stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <g class="root-node-clickable" data-route="/service-desk" title="Service Desk Root">
+              <circle cx="70" cy="315" r="13" fill="#ff4d4d" opacity="0.95" filter="url(#glow-red)"/>
+              <circle cx="70" cy="315" r="5"  fill="#fff" opacity="0.9"/>
+            </g>
+
+            <!-- ══ ROOT 2: ANALYZE (Right Top Surface) ══ -->
+            <path d="M 624,20 C 680,38 760,55 845,90 C 920,125 990,160 1060,210 C 1110,235 1145,255 1185,275"
+                  stroke="url(#wood-root-main)" stroke-width="20" fill="none" stroke-linecap="round"/>
+            <path d="M 845,90 C 885,130 927,180 960,235" stroke="url(#wood-root-branch)" stroke-width="9" fill="none" stroke-linecap="round"/>
+            <path d="M 990,160 C 1030,203 1063,250 1085,305" stroke="url(#wood-root-branch)" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <g class="root-node-clickable" data-route="/resources" title="Resource Root">
+              <circle cx="1185" cy="275" r="13" fill="#c084fc" opacity="0.95" filter="url(#glow-purple)"/>
+              <circle cx="1185" cy="275" r="5"  fill="#fff" opacity="0.9"/>
+            </g>
+
+            <!-- ══ ROOT 3: CREATE (Mid Left) ══ -->
+            <path d="M 588,30 C 525,75 435,125 345,195 C 265,265 195,345 125,435 C 82,495 50,545 55,640"
+                  stroke="url(#wood-root-main)" stroke-width="16" fill="none" stroke-linecap="round"/>
+            <path d="M 345,195 C 298,255 255,325 222,405" stroke="url(#wood-root-branch)" stroke-width="8" fill="none" stroke-linecap="round"/>
+            <path d="M 195,345 C 155,400 125,460 105,530" stroke="url(#wood-root-branch)" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="root-node-clickable" data-route="/analytics" title="Analytics Root">
+              <circle cx="55" cy="640" r="12" fill="#fbbf24" opacity="0.95" filter="url(#glow-amber)"/>
+              <circle cx="55" cy="640" r="5"  fill="#fff" opacity="0.9"/>
+            </g>
+
+            <!-- ══ ROOT 4: ENGAGE (Mid Right) ══ -->
+            <path d="M 612,30 C 675,75 765,125 855,195 C 935,265 1005,345 1075,435 C 1115,475 1145,510 1180,550"
+                  stroke="url(#wood-root-main)" stroke-width="16" fill="none" stroke-linecap="round"/>
+            <path d="M 855,195 C 902,255 945,325 978,405" stroke="url(#wood-root-branch)" stroke-width="8" fill="none" stroke-linecap="round"/>
+            <path d="M 1005,345 C 1045,400 1075,460 1095,530" stroke="url(#wood-root-branch)" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="root-node-clickable" data-route="/notifications" title="Notifications Root">
+              <circle cx="1180" cy="550" r="12" fill="#38bdf8" opacity="0.95" filter="url(#glow-cyan)"/>
+              <circle cx="1180" cy="550" r="5"  fill="#fff" opacity="0.9"/>
+            </g>
+
+            <!-- ══ ROOT 5: STRATEGIZE (Deep Left) ══ -->
+            <path d="M 590,90 C 510,165 410,260 315,375 C 235,475 170,570 110,680 C 78,738 50,785 70,875"
+                  stroke="url(#wood-root-main)" stroke-width="13" fill="none" stroke-linecap="round"/>
+            <path d="M 315,375 C 265,445 220,530 188,625" stroke="url(#wood-root-branch)" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <g class="root-node-clickable" data-route="/acadloop" title="AcadLoop Root">
+              <circle cx="70" cy="875" r="11" fill="#818cf8" opacity="0.95" filter="url(#glow-indigo)"/>
+              <circle cx="70" cy="875" r="4"  fill="#fff" opacity="0.9"/>
+            </g>
+
+            <!-- ══ ROOT 6: AUTOMATE (Deep Right) ══ -->
+            <path d="M 610,90 C 690,165 790,260 885,375 C 965,475 1030,570 1090,680 C 1122,738 1150,785 1180,800"
+                  stroke="url(#wood-root-main)" stroke-width="13" fill="none" stroke-linecap="round"/>
+            <path d="M 885,375 C 935,445 980,530 1012,625" stroke="url(#wood-root-branch)" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <g class="root-node-clickable" data-route="/admin" title="Admin Root">
+              <circle cx="1180" cy="800" r="11" fill="#34d399" opacity="0.95" filter="url(#glow-emerald)"/>
+              <circle cx="1180" cy="800" r="4"  fill="#fff" opacity="0.9"/>
+            </g>
+
+            <!-- ══ ROOT 7: MONITOR (Deep Center Taproot) ══ -->
+            <path d="M 600,150 C 600,300 598,470 600,610 C 602,730 600,830 600,928"
+                  stroke="url(#wood-root-main)" stroke-width="18" fill="none" stroke-linecap="round"/>
+            <path d="M 600,360 C 550,392 492,410 432,418" stroke="url(#wood-root-branch)" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M 600,360 C 650,392 708,410 768,418" stroke="url(#wood-root-branch)" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M 600,580 C 545,608 482,622 422,626" stroke="url(#wood-root-branch)" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path d="M 600,580 C 655,608 718,622 778,626" stroke="url(#wood-root-branch)" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="root-node-clickable" data-route="/account" title="Account Root">
+              <circle cx="600" cy="928" r="14" fill="#4ade80" opacity="0.97" filter="url(#glow-mint)"/>
+              <circle cx="600" cy="928" r="6"  fill="#fff"   opacity="0.95"/>
+            </g>
+
+            <!-- Fine Wood Fibers & Tendrils -->
+            <path d="M 145,235 C 100,268 68,308 40,358"   stroke="#7c4e2a" stroke-width="2.5" fill="none" opacity="0.45" stroke-linecap="round"/>
+            <path d="M 1055,235 C 1100,268 1132,308 1160,358" stroke="#7c4e2a" stroke-width="2.5" fill="none" opacity="0.45" stroke-linecap="round"/>
+            <path d="M 125,515 C 82,552 52,598 25,652"    stroke="#5a3219" stroke-width="2"   fill="none" opacity="0.4"  stroke-linecap="round"/>
+            <path d="M 1075,425 C 1118,462 1148,508 1172,562" stroke="#5a3219" stroke-width="2"   fill="none" opacity="0.4"  stroke-linecap="round"/>
+          </svg>
+        </div><!-- /prl-roots -->
+
+        <!-- ── LAYER 2 (faster parallax) agent cards ── -->
+        <div class="parallax-root-layer root-cards-container" id="prl-cards" data-speed="0.5">
+
+          <!-- 1. Service Desk Root -->
+          <div class="root-card card-red" style="top: 100px; left: 20px;" id="card-service-desk" data-route="/service-desk">
+            <span class="card-corner-badge" id="badge-complaints-count" style="display:none">0</span>
+            <div class="rc-badge red">🎫 SERVICE DESK ROOT</div>
+            <h3 class="rc-title">Hostel Complaint Management</h3>
+            <p class="rc-desc">Submit, track, and resolve hostel maintenance complaints with AI photo triage, worker assignment, and SLA enforcement.</p>
+            <div class="rc-tags">
+              <span data-route="/service-desk/new?focus=ai">AI Triage</span>
+              <span data-route="/service-desk/new">Photo Upload</span>
+              <span data-route="/service-desk/timeline">Timeline</span>
+            </div>
+            <div class="rc-action">Open Service Desk →</div>
+          </div>
+
+          <!-- 2. Resource Booking Root -->
+          <div class="root-card card-purple" style="top: 100px; right: 20px;" id="card-resources" data-route="/resources">
+            <span class="card-corner-badge" id="badge-resources-count" style="background:#c084fc;display:none">0</span>
+            <div class="rc-badge purple">🏛️ RESOURCE ROOT</div>
+            <h3 class="rc-title">Smart Resource Allocation</h3>
+            <p class="rc-desc">Book labs, seminar halls, and vehicles. Real-time conflict detection with instant alternative suggestions.</p>
+            <div class="rc-tags">
+              <span data-route="/resources/book?demo=conflict">Conflict Detection</span>
+              <span data-route="/resources/calendar">Calendar</span>
+              <span data-route="/resources/book?view=alternatives">Alternatives</span>
+            </div>
+            <div class="rc-action">Open Booking Panel →</div>
+          </div>
+
+          <!-- 3. Analytics Root -->
+          <div class="root-card card-amber" style="top: 380px; left: 20px;" id="card-analytics" data-route="/analytics">
+            <span class="card-corner-badge" id="badge-sla-count" style="background:#fbbf24;color:#000;display:none">0</span>
+            <div class="rc-badge amber">📊 ANALYTICS ROOT</div>
+            <h3 class="rc-title">Utilization &amp; SLA Dashboard</h3>
+            <p class="rc-desc">Real-time dashboards: resource utilization %, peak-hour heatmaps, complaint breakdowns, and SLA breach alerts.</p>
+            <div class="rc-tags">
+              <span data-route="/analytics/utilization">Utilization %</span>
+              <span data-route="/analytics/heatmap">Peak Heatmap</span>
+              <span data-route="/analytics/sla">SLA Tracker</span>
+            </div>
+            <div class="rc-action">Open Dashboard →</div>
+          </div>
+
+          <!-- 4. Notifications Root -->
+          <div class="root-card card-cyan" style="top: 380px; right: 20px;" id="card-notifications" data-route="/notifications">
+            <span class="card-corner-badge" id="badge-notifications-count" style="background:#38bdf8;color:#000;display:none">0</span>
+            <div class="rc-badge cyan">🔔 NOTIFICATIONS ROOT</div>
+            <h3 class="rc-title">Alert &amp; Notification Centre</h3>
+            <p class="rc-desc">Live in-app alerts for complaint updates, booking approvals, SLA escalations, and system events.</p>
+            <div class="rc-tags">
+              <span data-route="/notifications?filter=all">Real-time</span>
+              <span data-route="/notifications?action=mark-all">Mark Read</span>
+              <span data-route="/notifications?filter=escalations">Escalations</span>
+            </div>
+            <div class="rc-action">Open Notifications →</div>
+          </div>
+
+          <!-- 5. AcadLoop Root -->
+          <div class="root-card card-indigo" style="top: 660px; left: 20px;" id="card-acadloop" data-route="/acadloop">
+            <span class="card-corner-badge" id="badge-acadloop-count" style="background:#818cf8;display:none">0</span>
+            <div class="rc-badge indigo">🎓 ACADLOOP ROOT</div>
+            <h3 class="rc-title">SRM Academia Data Sync</h3>
+            <p class="rc-desc">Fetch live attendance, internal marks, and timetable from SRM Academia and the Student Portal.</p>
+            <div class="rc-tags">
+              <span data-route="/acadloop/attendance">Attendance</span>
+              <span data-route="/acadloop/marks">Marks</span>
+              <span data-route="/acadloop/timetable">Timetable</span>
+            </div>
+            <div class="rc-action">Open AcadLoop →</div>
+          </div>
+
+          <!-- 6. Admin Root -->
+          <div class="root-card card-emerald" style="top: 660px; right: 20px;" id="card-admin" data-route="/admin">
+            <span class="card-corner-badge" id="badge-admin-status" style="background:#34d399;color:#000;display:none">ADMIN</span>
+            <div class="rc-badge emerald">👥 ADMIN ROOT</div>
+            <h3 class="rc-title">User &amp; System Administration</h3>
+            <p class="rc-desc">Manage users, roles, hostel blocks, complaint categories, SLA hours, and worker rosters.</p>
+            <div class="rc-tags">
+              <span data-route="/admin/users">Users</span>
+              <span data-route="/admin/roles">Roles</span>
+              <span data-route="/admin/sla">SLA Config</span>
+            </div>
+            <div class="rc-action">Open Admin Panel →</div>
+          </div>
+
+          <!-- 7. Account Root -->
+          <div class="root-card card-mint" style="top: 920px; left: 50%; transform: translateX(-50%); width: 420px;" id="card-account" data-route="/account">
+            <div class="rc-badge mint">🔐 ACCOUNT ROOT</div>
+            <h3 class="rc-title">Secure JWT Authentication</h3>
+            <p class="rc-desc">Role-based access control with httpOnly cookie JWT tokens. Profile management and session control.</p>
+            <div class="rc-tags">
+              <span data-route="/account">JWT Auth</span>
+              <span data-route="/account">Roles</span>
+              <span data-route="/account">Session</span>
+            </div>
+            <div class="rc-action">My Account →</div>
+          </div>
+
+        </div><!-- /prl-cards -->
+
+      </div><!-- /underground-canvas-stage -->
+    </section>
+
+
+    <!-- Agent Side Panel (Slide-in card when apple is clicked) -->
+    <div class="agent-side-panel" id="agent-side-panel" data-state="hidden">
+      <div class="panel-inner" id="panel-inner">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer-bar">
+      <span>SRM CAMPUS OPERATIONS &amp; ACAD-LOOP</span>
+      <span>SERVE &nbsp;+&nbsp; MANAGE &nbsp;+&nbsp; LEARN</span>
+    </div>
+  </div>
+
+  <!-- ── AGENTS PAGE ────────────────────────────────── -->
+  <div id="page-agents" class="page">
+    <nav class="cortex-nav inner-nav">
+      <div class="nav-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8fba4e" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        <span class="nav-title">CORTEX</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="#" class="nav-link" data-page="home">Home</a></li>
+        <li><a href="#" class="nav-link active" data-page="agents">Agents</a></li>
+        <li><a href="#" class="nav-link" data-page="insights">Insights</a></li>
+        <li><a href="#" class="nav-link" data-page="settings">Settings</a></li>
+      </ul>
+      <div class="nav-right"><div class="profile-avatar">J</div></div>
+    </nav>
+    <div class="inner-page-content">
+      <h1 class="inner-page-title">Campus Modules</h1>
+      <p class="inner-page-desc">All 14 CampusOps &amp; AcadLoop modules — click an apple or a card to launch.</p>
+      <div class="agents-grid" id="agents-grid"></div>
+    </div>
+  </div>
+
+  <!-- ── INSIGHTS PAGE ──────────────────────────────── -->
+  <div id="page-insights" class="page">
+    <nav class="cortex-nav inner-nav">
+      <div class="nav-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8fba4e" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        <span class="nav-title">CORTEX</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="#" class="nav-link" data-page="home">Home</a></li>
+        <li><a href="#" class="nav-link" data-page="agents">Agents</a></li>
+        <li><a href="#" class="nav-link active" data-page="insights">Insights</a></li>
+        <li><a href="#" class="nav-link" data-page="settings">Settings</a></li>
+      </ul>
+      <div class="nav-right"><div class="profile-avatar">J</div></div>
+    </nav>
+    <div class="inner-page-content">
+      <h1 class="inner-page-title">Campus Analytics</h1>
+      <p class="inner-page-desc">Real-time utilization, SLA breaches, and complaint intelligence.</p>
+      <div class="controls-row">
+        <select id="insights-filter" class="ctrl-select">
+          <option value="all">All Metrics</option>
+          <option value="complaints">Complaint Stats</option>
+          <option value="utilization">Resource Utilization</option>
+        </select>
+        <button class="ctrl-btn" id="insights-load-btn">Refresh Analytics</button>
+      </div>
+      <div id="insights-container" class="insights-container">
+        <div class="empty-state"><div class="empty-icon">📊</div><h3>Intelligence Dashboard</h3><p>Click "Load Latest Data" to aggregate findings.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SETTINGS PAGE ──────────────────────────────── -->
+  <div id="page-settings" class="page">
+    <nav class="cortex-nav inner-nav">
+      <div class="nav-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8fba4e" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        <span class="nav-title">CORTEX</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="#" class="nav-link" data-page="home">Home</a></li>
+        <li><a href="#" class="nav-link" data-page="agents">Agents</a></li>
+        <li><a href="#" class="nav-link" data-page="insights">Insights</a></li>
+        <li><a href="#" class="nav-link active" data-page="settings">Settings</a></li>
+      </ul>
+      <div class="nav-right"><div class="profile-avatar">J</div></div>
+    </nav>
+    <div class="inner-page-content">
+      <h1 class="inner-page-title">Settings</h1>
+      <div class="settings-grid">
+        <div class="glass-card">
+          <h3 class="card-title">Backend Connection</h3>
+          <div class="form-group"><label>CampusOps API URL</label><input type="url" id="s-research-url" placeholder="http://localhost:8000"></div>
+          <button class="save-btn" id="settings-save-btn">Save Configuration</button>
+        </div>
+        <div class="glass-card">
+          <h3 class="card-title">System Status</h3>
+          <div class="health-checks">
+            <div class="health-row"><span>CampusOps Backend (Port 8000)</span><span id="check-research" class="check-status">Checking...</span></div>
+            <div class="health-row"><span>Complaint Service</span><span id="check-compliance" class="check-status">Checking...</span></div>
+            <div class="health-row"><span>Resource Booking Service</span><span id="check-gateway" class="check-status">Checking...</span></div>
+          </div>
+          <button class="save-btn outline" id="health-check-btn" style="margin-top:20px;width:100%">Refresh Health</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CAMPUSOPS WORKSPACE MODALS ─────────────────── -->
+
+  <!-- ── 1. Service Desk Workspace ── -->
+  <div class="ws-overlay" id="ws-complaints" data-state="hidden">
+    <div class="ws-modal" style="max-width:920px">
+      <div class="ws-modal-header">
+        <div class="ws-title-row">
+          <span class="ws-icon-emoji">🎫</span>
+          <h2>Service Desk · Hostel Maintenance</h2>
+          <span class="ws-badge live">● LIVE</span>
+        </div>
+        <button class="ws-close" onclick="closeWorkspace('ws-complaints')">✕</button>
+      </div>
+      <div class="ws-modal-body">
+        <!-- Sub-Tabs -->
+        <div class="ws-tab-bar">
+          <button id="complaints-tab-list" class="ws-tab-btn active" onclick="switchComplaintsTab('list')">📋 My Complaints</button>
+          <button id="complaints-tab-new" class="ws-tab-btn" onclick="switchComplaintsTab('new')">+ New Complaint</button>
+          <button id="complaints-tab-timeline" class="ws-tab-btn" onclick="switchComplaintsTab('timeline')">⏳ Ticket Detail &amp; Stepper</button>
+          <button id="complaints-tab-queue" class="ws-tab-btn" onclick="switchComplaintsTab('queue')">🛡️ Review Queue</button>
+        </div>
+
+        <!-- 1. Complaints List Panel -->
+        <div id="complaints-list-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="text" id="complaints-search" placeholder="Search ticket # or title..." class="ctrl-select" style="padding:6px 12px;font-size:12px;min-width:200px">
+              <select id="complaints-filter-status" class="ctrl-select" style="padding:6px 10px;font-size:12px">
+                <option value="ALL">All Statuses</option>
+                <option value="SUBMITTED">Submitted</option>
+                <option value="WARDEN_APPROVED">Warden Approved</option>
+                <option value="ASSIGNED">Assigned</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="CLOSED">Closed</option>
+                <option value="REOPENED">Reopened</option>
+              </select>
+            </div>
+            <button onclick="loadComplaintsList()" class="run-btn outline" style="padding:4px 10px;font-size:11px">↻ Refresh</button>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead><tr style="border-bottom:1px solid rgba(255,255,255,0.1)">
+              <th style="text-align:left;padding:8px;color:var(--text-muted);font-weight:500">Ticket #</th>
+              <th style="text-align:left;padding:8px;color:var(--text-muted);font-weight:500">Title &amp; Location</th>
+              <th style="text-align:left;padding:8px;color:var(--text-muted);font-weight:500">Status</th>
+              <th style="text-align:left;padding:8px;color:var(--text-muted);font-weight:500">Priority</th>
+              <th style="text-align:left;padding:8px;color:var(--text-muted);font-weight:500">SLA Due</th>
+              <th style="text-align:left;padding:8px;color:var(--text-muted);font-weight:500">Actions</th>
+            </tr></thead>
+            <tbody id="complaints-list-body"></tbody>
+          </table>
+        </div>
+
+        <!-- 2. New Complaint Form Panel -->
+        <div id="complaints-new-panel" style="display:none">
+          <div class="ws-form">
+            <div class="form-row">
+              <div class="form-group"><label>Title</label><input type="text" id="complaint-title" placeholder="e.g. Leaking tap in bathroom"></div>
+              <div class="form-group"><label>Category</label><select id="complaint-category"></select></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Priority</label>
+                <select id="complaint-priority">
+                  <option value="LOW">Low (72h SLA)</option>
+                  <option value="MEDIUM" selected>Medium (48h SLA)</option>
+                  <option value="HIGH">High (24h SLA)</option>
+                  <option value="EMERGENCY">Emergency (4h SLA)</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Hostel Block &amp; Room</label><input type="text" id="complaint-location" placeholder="e.g. A-Block Room 204"></div>
+            </div>
+            <div class="form-group"><label>Description</label><textarea id="complaint-desc" rows="3" placeholder="Describe the issue in detail..."></textarea></div>
+            
+            <div class="form-group">
+              <label>Photo Evidence <span class="label-opt">(optional — triggers Claude AI Vision Triage)</span></label>
+              <input type="file" id="complaint-photo-input" accept="image/*" style="margin-bottom:8px">
+              <img id="complaint-photo-preview" style="display:none;max-height:120px;border-radius:8px;margin-bottom:8px">
+              <button type="button" id="complaint-ai-btn" style="display:none;background:rgba(129,140,248,0.2);color:#818cf8;border:1px solid #818cf844;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px">🤖 Run AI Triage</button>
+            </div>
+
+            <!-- AI Triage Result Chip -->
+            <div id="ai-triage-result" style="display:none;margin-bottom:14px"></div>
+
+            <button class="run-btn" id="complaint-submit-btn" style="background:linear-gradient(135deg,#ff4d4d,#dc2626);font-size:14px">📩 Submit Complaint Ticket</button>
+          </div>
+        </div>
+
+        <!-- 3. Ticket Timeline & Stepper Panel -->
+        <div id="complaints-timeline-panel" style="display:none">
+          <div id="complaint-detail-content">
+            <div style="text-align:center;padding:30px;color:var(--text-muted)">Select a ticket from the list or review queue to view its complete lifecycle.</div>
+          </div>
+        </div>
+
+        <!-- 4. Review Queue Panel (Warden & Office) -->
+        <div id="complaints-queue-panel" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <span style="font-size:13px;color:var(--text-muted)">Active review queue for Wardens &amp; Hostel Office technicians</span>
+            <button onclick="loadReviewQueue()" class="run-btn outline" style="padding:4px 10px;font-size:11px">↻ Refresh Queue</button>
+          </div>
+          <div id="complaints-queue-body"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 2. Resource Allocation Workspace ── -->
+  <div class="ws-overlay" id="ws-resources" data-state="hidden">
+    <div class="ws-modal" style="max-width:960px">
+      <div class="ws-modal-header">
+        <div class="ws-title-row">
+          <span class="ws-icon-emoji">🏛️</span>
+          <h2>Resource Allocation &amp; Booking</h2>
+          <span class="ws-badge live">● LIVE</span>
+        </div>
+        <button class="ws-close" onclick="closeWorkspace('ws-resources')">✕</button>
+      </div>
+      <div class="ws-modal-body">
+        <!-- Sub-Tabs -->
+        <div class="ws-tab-bar">
+          <button id="resources-tab-browse" class="ws-tab-btn active" onclick="switchResourcesTab('browse')">🔍 Browse Resources</button>
+          <button id="resources-tab-book" class="ws-tab-btn" onclick="switchResourcesTab('book')">📅 Book / Reserve</button>
+          <button id="resources-tab-calendar" class="ws-tab-btn" onclick="switchResourcesTab('calendar')">📆 Calendar View</button>
+          <button id="resources-tab-requests" class="ws-tab-btn" onclick="switchResourcesTab('requests')">📋 My Requests</button>
+          <button id="resources-tab-manage" class="ws-tab-btn" onclick="switchResourcesTab('manage')">⚙️ Manager Approvals &amp; Logs</button>
+        </div>
+
+        <!-- 1. Browse Resources Panel -->
+        <div id="resources-browse-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:8px">
+              <label style="font-size:12px;color:var(--text-muted)">Filter Type:</label>
+              <select id="resources-filter" class="ctrl-select" style="padding:6px 12px;font-size:13px;border-radius:8px">
+                <option value="ALL">All Campus Resources</option>
+                <option value="LAB">Labs &amp; Computing</option>
+                <option value="SEMINAR_HALL">Seminar Halls &amp; Auditoriums</option>
+                <option value="CLASSROOM">Classrooms</option>
+                <option value="MEETING_ROOM">Meeting Rooms</option>
+                <option value="STUDY_ROOM">Hostel Study Rooms</option>
+                <option value="EQUIPMENT">Equipment &amp; Projectors</option>
+                <option value="VEHICLE">Campus Vehicles</option>
+              </select>
+            </div>
+            <span style="font-size:12px;color:var(--text-muted)">Click any card to reserve or view availability</span>
+          </div>
+          <div id="resources-grid-body" class="resources-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;max-height:380px;overflow-y:auto;padding-right:4px"></div>
+        </div>
+
+        <!-- 2. Book / Reserve Panel -->
+        <div id="resources-book-panel" style="display:none">
+          <div class="ws-form" style="background:rgba(192,132,252,0.06);border:1px solid rgba(192,132,252,0.25);border-radius:14px;padding:18px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <div>
+                <div style="font-size:11px;font-weight:600;letter-spacing:1px;color:#c084fc;text-transform:uppercase">Reservation Form</div>
+                <h3 style="margin:2px 0 0;font-size:17px"><span id="booking-resource-name">Select a resource</span> <span id="booking-resource-type" style="font-size:12px;color:var(--text-muted);font-weight:normal"></span></h3>
+              </div>
+            </div>
+            <!-- Live Availability Banner for Selected Room -->
+            <div id="booking-live-status-box" style="margin-bottom:14px;padding:10px 14px;border-radius:10px;background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.3);display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;align-items:center;gap:8px">
+                <span id="booking-status-dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80"></span>
+                <span id="booking-status-text" style="font-size:13px;font-weight:600;color:#4ade80">🟢 Checking room availability...</span>
+              </div>
+              <span id="booking-status-detail" style="font-size:11px;color:var(--text-muted)"></span>
+            </div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div class="form-group">
+                <label>Start Time</label>
+                <input type="datetime-local" id="booking-start">
+              </div>
+              <div class="form-group">
+                <label>End Time</label>
+                <input type="datetime-local" id="booking-end">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Purpose / Event Description</label>
+              <input type="text" id="booking-purpose" placeholder="e.g. Distributed Systems Lab Practicals / AI Workshop">
+            </div>
+            <button class="run-btn" id="booking-submit-btn" onclick="submitBooking()" style="background:linear-gradient(135deg,#9333ea,#7c3aed);margin-top:6px">📅 Confirm Booking Request</button>
+
+            <!-- Conflict & Alternatives Panel -->
+            <div id="booking-conflict-panel" style="display:none;margin-top:16px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:10px;padding:14px">
+              <div id="booking-conflict-msg" style="color:#f87171;font-weight:600;font-size:13px;margin-bottom:6px">⚠️ Time Slot Conflict Detected!</div>
+              <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px">The requested slot is already reserved. Select one of the available alternatives below:</p>
+              <div id="booking-alternatives" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Calendar View Panel -->
+        <div id="resources-calendar-panel" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <label style="font-size:12px;color:var(--text-muted)">Resource:</label>
+              <select id="calendar-resource-select" class="ctrl-select" style="padding:6px 12px;font-size:12px;border-radius:8px" onchange="renderResourceCalendar()"></select>
+              <input type="date" id="calendar-date-select" class="ctrl-select" style="padding:5px 10px;font-size:12px;border-radius:8px" onchange="renderResourceCalendar()">
+            </div>
+            <div style="display:flex;gap:6px;font-size:11px;align-items:center">
+              <span style="display:inline-block;width:10px;height:10px;background:#4ade80;border-radius:2px"></span> Free
+              <span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:2px;margin-left:8px"></span> Booked
+              <span style="display:inline-block;width:10px;height:10px;background:#fbbf24;border-radius:2px;margin-left:8px"></span> Pending
+            </div>
+          </div>
+          <div id="calendar-slots-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:360px;overflow-y:auto"></div>
+        </div>
+
+        <!-- 4. My Requests Panel -->
+        <div id="resources-requests-panel" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <span style="font-size:13px;color:var(--text-muted)">Your submitted booking requests</span>
+            <button onclick="loadPendingRequests()" class="run-btn outline" style="padding:4px 10px;font-size:11px">↻ Refresh</button>
+          </div>
+          <div id="requests-list" style="max-height:380px;overflow-y:auto"></div>
+        </div>
+
+        <!-- 5. Manager Approvals & Room Logs Panel -->
+        <div id="resources-manage-panel" style="display:none">
+          <!-- Top Sub-Navigation for Manager -->
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:10px">
+            <div style="display:flex;gap:8px">
+              <button id="mgr-subtab-approvals" class="run-btn active" onclick="switchManagerSubTab('approvals')" style="padding:6px 14px;font-size:12px;font-weight:600">📋 Pending Approvals <span id="mgr-pending-badge" style="background:#ef4444;color:#fff;border-radius:99px;padding:1px 6px;font-size:10px;margin-left:4px">0</span></button>
+              <button id="mgr-subtab-logs" class="run-btn outline" onclick="switchManagerSubTab('logs')" style="padding:6px 14px;font-size:12px;font-weight:600">📊 Room Availability &amp; Booking Logs</button>
+            </div>
+            <button onclick="loadManagerApprovals()" class="run-btn outline" style="padding:4px 10px;font-size:11px">↻ Refresh Live Data</button>
+          </div>
+
+          <!-- Sub-Panel 1: Pending Approvals -->
+          <div id="mgr-panel-approvals">
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Review booking requests from students and faculty. Confirmations reserve the slot immediately with conflict prevention.</div>
+            <div id="manager-approvals-list" style="max-height:360px;overflow-y:auto"></div>
+          </div>
+
+          <!-- Sub-Panel 2: Room Availability Matrix & Logs -->
+          <div id="mgr-panel-logs" style="display:none">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:8px;flex:1;max-width:360px">
+                <input type="text" id="mgr-room-search" placeholder="🔍 Search room, lab, or place..." oninput="filterRoomLogs(this.value)" class="ctrl-select" style="width:100%;padding:6px 12px;font-size:12px;border-radius:8px">
+              </div>
+              <div style="display:flex;gap:8px;font-size:11px;color:var(--text-muted)">
+                <span id="mgr-stat-total" style="background:rgba(255,255,255,0.06);padding:3px 8px;border-radius:6px">Total: 0</span>
+                <span id="mgr-stat-free" style="background:rgba(74,222,128,0.15);color:#4ade80;padding:3px 8px;border-radius:6px">🟢 Free: 0</span>
+                <span id="mgr-stat-busy" style="background:rgba(239,68,68,0.15);color:#f87171;padding:3px 8px;border-radius:6px">🔴 Occupied: 0</span>
+              </div>
+            </div>
+            <div id="manager-room-logs-list" style="max-height:400px;overflow-y:auto;display:flex;flex-direction:column;gap:10px"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Room Activity & Reservation History Modal ── -->
+  <div class="ws-overlay" id="ws-room-history-modal" data-state="hidden" style="z-index:9999">
+    <div class="ws-modal" style="max-width:700px">
+      <div class="ws-modal-header">
+        <div class="ws-title-row">
+          <span class="ws-icon-emoji">📜</span>
+          <h2 id="room-history-title">Room Reservation Logs</h2>
+          <span id="room-history-badge" class="ws-badge live" style="font-size:11px">LIVE LOGS</span>
+        </div>
+        <button class="ws-close" onclick="closeRoomHistoryModal()">✕</button>
+      </div>
+      <div class="ws-modal-body">
+        <div id="room-history-status-summary" style="margin-bottom:14px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1)"></div>
+        <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center">
+          <span>Chronological Allocation &amp; Reservation History</span>
+          <span id="room-history-count" style="font-size:11px;color:var(--text-muted)">0 entries</span>
+        </div>
+        <div id="room-history-timeline" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 3. Analytics & SLA Dashboard Workspace ── -->
+  <div class="ws-overlay" id="ws-analytics" data-state="hidden">
+    <div class="ws-modal" style="max-width:960px">
+      <div class="ws-modal-header">
+        <div class="ws-title-row">
+          <span class="ws-icon-emoji">📊</span>
+          <h2>Campus Analytics &amp; SLA Dashboard</h2>
+          <span class="ws-badge live">● LIVE</span>
+        </div>
+        <button class="ws-close" onclick="closeWorkspace('ws-analytics')">✕</button>
+      </div>
+      <div class="ws-modal-body">
+        <!-- Sub-Tabs -->
+        <div class="ws-tab-bar">
+          <button id="analytics-tab-overview" class="ws-tab-btn active" onclick="switchAnalyticsTab('overview')">📊 Overview KPIs</button>
+          <button id="analytics-tab-utilization" class="ws-tab-btn" onclick="switchAnalyticsTab('utilization')">📈 Utilization %</button>
+          <button id="analytics-tab-heatmap" class="ws-tab-btn" onclick="switchAnalyticsTab('heatmap')">🔥 Peak Heatmap</button>
+          <button id="analytics-tab-sla" class="ws-tab-btn" onclick="switchAnalyticsTab('sla')">⏱️ SLA Tracker</button>
+        </div>
+
+        <!-- 1. Overview KPIs Panel -->
+        <div id="analytics-overview-panel">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+            <button onclick="loadCampusAnalytics()" class="run-btn outline" style="padding:6px 14px;font-size:12px;background:rgba(251,191,36,0.15);color:#fbbf24;border-color:#fbbf2444">↻ Refresh Data</button>
+          </div>
+          <div id="ws-analytics-content" class="insights-container"></div>
+        </div>
+
+        <!-- 2. Utilization % Panel -->
+        <div id="analytics-utilization-panel" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+            <span style="font-size:13px;color:var(--text-muted)">Resource Utilization % (Booked Hours ÷ Available Hours)</span>
+            <button onclick="downloadUtilizationCsv()" class="run-btn" style="background:#4ade80;color:#0a1205;padding:6px 14px;font-size:12px;font-weight:600">📥 Download Utilization CSV</button>
+          </div>
+          <div id="analytics-utilization-table-container"></div>
+        </div>
+
+        <!-- 3. Peak Heatmap Panel -->
+        <div id="analytics-heatmap-panel" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+            <span style="font-size:13px;color:var(--text-muted)">Booking Intensity Matrix: Mon–Sun × 8 AM–8 PM</span>
+            <button onclick="downloadHeatmapCsv()" class="run-btn" style="background:#fbbf24;color:#0a1205;padding:6px 14px;font-size:12px;font-weight:600">📥 Download Heatmap CSV</button>
+          </div>
+          <div id="analytics-heatmap-container" style="overflow-x:auto"></div>
+        </div>
+
+        <!-- 4. SLA Tracker Panel -->
+        <div id="analytics-sla-panel" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+            <span style="font-size:13px;color:var(--text-muted)">Hostel Complaints SLA Breaches &amp; Escalation Tracker</span>
+            <button onclick="downloadSlaCsv()" class="run-btn" style="background:#f87171;color:#fff;padding:6px 14px;font-size:12px;font-weight:600">📥 Download SLA CSV</button>
+          </div>
+          <div id="analytics-sla-container"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 4. Alert & Notification Centre Workspace ── -->
+  <div class="ws-overlay" id="ws-notifications" data-state="hidden">
+    <div class="ws-modal" style="max-width:760px">
+      <div class="ws-modal-header">
+        <div class="ws-title-row">
+          <span class="ws-icon-emoji">🔔</span>
+          <h2>Alert &amp; Notification Centre</h2>
+          <span class="ws-badge live">● LIVE</span>
+        </div>
+        <button class="ws-close" onclick="closeWorkspace('ws-notifications')">✕</button>
+      </div>
+      <div class="ws-modal-body">
+        <!-- Sub-Tabs -->
+        <div class="ws-tab-bar" style="justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:6px">
+            <button id="notif-tab-all" class="ws-tab-btn active" onclick="filterNotifications('all')">All</button>
+            <button id="notif-tab-unread" class="ws-tab-btn" onclick="filterNotifications('unread')">Unread</button>
+            <button id="notif-tab-escalations" class="ws-tab-btn" onclick="filterNotifications('escalations')">🚨 Escalations</button>
+          </div>
+          <button id="notif-mark-all-btn" class="run-btn outline" onclick="markAllNotificationsRead()" style="padding:6px 14px;font-size:12px;background:rgba(56,189,248,0.15);color:#38bdf8;border-color:#38bdf844">✓ Mark All as Read</button>
+        </div>
+        <div id="notifications-list" style="max-height:480px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 5. AcadLoop SRM Portal Sync Workspace ── -->
+  <div class="ws-overlay" id="ws-acadloop" data-state="hidden">
+    <div class="ws-modal" style="max-width:860px">
+      <div class="ws-modal-header">
+        <div class="ws-title-row">
+          <span class="ws-icon-emoji">🎓</span>
+          <h2>AcadLoop · SRM Academia Sync</h2>
+          <span class="ws-badge live">● LIVE</span>
+        </div>
+        <button class="ws-close" onclick="closeWorkspace('ws-acadloop')">✕</button>
+      </div>
+      <div class="ws-modal-body">
+        <!-- Sub-Tabs -->
+        <div class="ws-tab-bar">
+          <button id="acadloop-tab-sync" class="ws-tab-btn active" onclick="switchAcadLoopTab('sync')">🔄 Sync / Connect</button>
+          <button id="acadloop-tab-profile" class="ws-tab-btn" onclick="switchAcadLoopTab('profile')">👤 SRM Profile</button>
+          <button id="acadloop-tab-attendance" class="ws-tab-btn" onclick="switchAcadLoopTab('attendance')">📊 Attendance &amp; Bunk</button>
+          <button id="acadloop-tab-marks" class="ws-tab-btn" onclick="switchAcadLoopTab('marks')">📝 Internal Marks</button>
+          <button id="acadloop-tab-timetable" class="ws-tab-btn" onclick="switchAcadLoopTab('timetable')">📅 Weekly Timetable</button>
+        </div>
+
+        <!-- Live Session Status Banner -->
+        <div id="acadloop-live-session-status" style="display:none;background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.3);border-radius:10px;padding:12px;margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <span style="color:#4ade80;font-weight:700">● Live SRM Portal Connected:</span>
+              <span id="acadloop-session-student-name" style="font-weight:600;margin-left:4px"></span>
+              <span id="acadloop-session-student-reg" style="font-size:12px;color:var(--text-muted);margin-left:6px"></span>
+            </div>
+            <button class="run-btn outline" onclick="disconnectAcadLoopSession()" style="padding:2px 10px;font-size:11px;border-color:#f8717155;color:#f87171">Logout</button>
+          </div>
+        </div>
+
+        <!-- 1. Sync / Connect Panel -->
+        <div id="acadloop-sync-panel">
+          <p style="font-size:13px;color:var(--text-muted);margin:0 0 16px">Enter your SRM NetID and password to connect live directly to the SRM Student Portal database (<code>sp.srmist.edu.in</code>). Credentials are never stored.</p>
+          
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:16px">
+            <!-- Mode 3: Live Mode (Primary) -->
+            <div style="background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.25);border-radius:12px;padding:16px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <h4 style="margin:0;font-size:14px;color:#fbbf24">🔐 Live SRM Student Portal</h4>
+                <span style="font-size:10px;background:#fbbf2422;border:1px solid #fbbf2455;color:#fbbf24;padding:2px 6px;border-radius:4px;font-weight:600">OFFICIAL SERVER</span>
+              </div>
+              <p style="font-size:11px;color:var(--text-muted);margin:0 0 10px">Connects directly to <code>sp.srmist.edu.in</code>. Fetches your genuine profile, marks, attendance &amp; schedule.</p>
+              
+              <input type="text" id="acadloop-live-netid" placeholder="NetID (e.g. ra2311...)" style="width:100%;margin-bottom:6px;padding:6px;font-size:12px;border-radius:6px;background:#000;border:1px solid #444;color:#fff" onfocus="ensureAcadLoopCaptcha()">
+              <input type="password" id="acadloop-live-pwd" placeholder="Password" style="width:100%;margin-bottom:8px;padding:6px;font-size:12px;border-radius:6px;background:#000;border:1px solid #444;color:#fff">
+              
+              <!-- Captcha Row -->
+              <div style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:8px;margin-bottom:10px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <img id="acadloop-captcha-img" alt="Captcha" style="height:32px;border-radius:4px;background:#fff;display:none" onclick="refreshAcadLoopCaptcha()" title="Click to refresh captcha">
+                    <button type="button" class="run-btn outline" onclick="refreshAcadLoopCaptcha()" style="padding:2px 8px;font-size:11px">🔄 Refresh</button>
+                  </div>
+                  <span style="font-size:10px;color:var(--text-muted)">Type the characters</span>
+                </div>
+                <input type="text" id="acadloop-live-captcha" placeholder="Enter Captcha text" style="width:100%;padding:6px;font-size:12px;border-radius:4px;background:#111;border:1px solid #555;color:#fff">
+                <input type="hidden" id="acadloop-live-cdigest">
+              </div>
+
+              <button class="run-btn" onclick="handleAcadLoopLiveSync()" style="background:#fbbf24;color:#0a1205;width:100%;font-size:13px;font-weight:700;padding:8px">Connect Live to SRM Database</button>
+            </div>
+
+            <!-- Mode 2: Import Mode (Vision) -->
+            <div style="background:rgba(74,222,128,0.06);border:1px solid rgba(74,222,128,0.25);border-radius:12px;padding:16px">
+              <h4 style="margin:0 0 4px;font-size:14px;color:#4ade80">📷 Screenshot / PDF Import</h4>
+              <p style="font-size:11px;color:var(--text-muted);margin:0 0 10px">Upload an Academia screenshot. AI Vision extracts data into preview.</p>
+              <input type="file" id="acadloop-import-file" accept="image/*,.pdf" style="font-size:11px;margin-bottom:8px">
+              <button class="run-btn" onclick="handleAcadLoopImport()" style="background:#4ade80;color:#0a1205;width:100%;font-size:12px;font-weight:600">Analyze with AI Vision</button>
+            </div>
+          </div>
+
+          <!-- Import Preview Container -->
+          <div id="acadloop-import-preview" style="display:none;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px;margin-top:14px">
+            <h4 style="margin:0 0 8px;font-size:14px;color:#4ade80">📋 Parsed Data Preview</h4>
+            <div id="acadloop-import-preview-body" style="font-size:12px;max-height:200px;overflow-y:auto;margin-bottom:12px"></div>
+            <div style="display:flex;gap:8px">
+              <button class="run-btn" onclick="confirmAcadLoopImport()" style="background:#4ade80;color:#0a1205;font-weight:600">✓ Confirm &amp; Save to Profile</button>
+              <button class="run-btn outline" onclick="document.getElementById('acadloop-import-preview').style.display='none'">Cancel</button>
+            </div>
+          </div>
+
+          <div style="margin-top:20px;text-align:right">
+            <button onclick="deleteAcadLoopData()" class="run-btn outline" style="color:#f87171;border-color:#f8717144;font-size:11px">🗑️ Clear All Synced Academic Data</button>
+          </div>
+        </div>
+
+        <!-- 2. Student Profile Panel -->
+        <div id="acadloop-profile-panel" style="display:none">
+          <div id="acadloop-profile-container"></div>
+        </div>
+
+        <!-- 3. Attendance & Bunk Calculator Panel -->
+        <div id="acadloop-attendance-panel" style="display:none">
+          <div id="acadloop-attendance-container"></div>
+        </div>
+
+        <!-- 4. Internal Marks Panel -->
+        <div id="acadloop-marks-panel" style="display:none">
+          <div id="acadloop-marks-container"></div>
+        </div>
+
+        <!-- 5. Weekly Timetable Panel -->
+        <div id="acadloop-timetable-panel" style="display:none">
+          <div id="acadloop-timetable-container"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 6. Admin & User Management Workspace ── -->
+  <div class="ws-overlay" id="ws-admin" data-state="hidden">
+    <div class="ws-modal" style="max-width:960px">
+      <div class="ws-modal-header">
+        <div class="ws-title-row">
+          <span class="ws-icon-emoji">👥</span>
+          <h2>CampusOps Administration</h2>
+          <span class="ws-badge live">● ADMIN</span>
+        </div>
+        <button class="ws-close" onclick="closeWorkspace('ws-admin')">✕</button>
+      </div>
+      <div class="ws-modal-body" id="admin-body">
+        <!-- Sub-Tabs -->
+        <div class="ws-tab-bar">
+          <button id="admin-tab-users" class="ws-tab-btn active" onclick="switchAdminTab('users')">👥 Users &amp; Bulk Import</button>
+          <button id="admin-tab-roles" class="ws-tab-btn" onclick="switchAdminTab('roles')">🛡️ Roles Matrix</button>
+          <button id="admin-tab-blocks" class="ws-tab-btn" onclick="switchAdminTab('blocks')">🏢 Hostel Blocks</button>
+          <button id="admin-tab-categories" class="ws-tab-btn" onclick="switchAdminTab('categories')">🏷️ Categories</button>
+          <button id="admin-tab-sla" class="ws-tab-btn" onclick="switchAdminTab('sla')">⏱️ SLA Config</button>
+          <button id="admin-tab-workers" class="ws-tab-btn" onclick="switchAdminTab('workers')">👷 Worker Rosters &amp; Leave</button>
+          <button id="admin-tab-audit" class="ws-tab-btn" onclick="switchAdminTab('audit')">📜 Audit Log</button>
+        </div>
+
+        <!-- 1. Users Panel -->
+        <div id="admin-users-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <label style="font-size:12px;color:var(--text-muted)">Role:</label>
+              <select id="admin-role-filter" class="ctrl-select" style="padding:6px 10px;font-size:12px;border-radius:8px" onchange="loadAdminUsers()">
+                <option value="ALL">All Roles</option>
+                <option value="SUPER_ADMIN">Super Admin</option>
+                <option value="HOSTEL_OFFICE">Hostel Office</option>
+                <option value="WARDEN">Warden</option>
+                <option value="WORKER">Worker</option>
+                <option value="STUDENT">Student</option>
+                <option value="FACULTY">Faculty</option>
+                <option value="RESOURCE_MANAGER">Resource Manager</option>
+              </select>
+            </div>
+            
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="file" id="admin-bulk-file" accept=".csv" style="display:none" onchange="handleAdminBulkImport(event)">
+              <button class="run-btn outline" onclick="document.getElementById('admin-bulk-file').click()" style="padding:6px 12px;font-size:12px">📁 Bulk CSV Import</button>
+              <button class="run-btn outline" onclick="loadAdminUsers()" style="padding:6px 10px;font-size:12px">↻</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;max-height:420px">
+            <table style="width:100%;border-collapse:collapse;font-size:13px">
+              <thead><tr style="border-bottom:1px solid rgba(255,255,255,0.1);text-align:left">
+                <th style="padding:8px;color:var(--text-muted);font-weight:500">Name</th>
+                <th style="padding:8px;color:var(--text-muted);font-weight:500">Email</th>
+                <th style="padding:8px;color:var(--text-muted);font-weight:500">Role</th>
+                <th style="padding:8px;color:var(--text-muted);font-weight:500">Department / Block</th>
+                <th style="padding:8px;color:var(--text-muted);font-weight:500">Status</th>
+                <th style="padding:8px;color:var(--text-muted);font-weight:500">Actions</th>
+              </tr></thead>
+              <tbody id="admin-users-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. Roles Matrix Panel -->
+        <div id="admin-roles-panel" style="display:none">
+          <div id="admin-roles-container"></div>
+        </div>
+
+        <!-- 3. Hostel Blocks Panel -->
+        <div id="admin-blocks-panel" style="display:none">
+          <div id="admin-blocks-container"></div>
+        </div>
+
+        <!-- 4. Categories Panel -->
+        <div id="admin-categories-panel" style="display:none">
+          <div id="admin-categories-container"></div>
+        </div>
+
+        <!-- 5. SLA Config Panel -->
+        <div id="admin-sla-panel" style="display:none">
+          <div id="admin-sla-container"></div>
+        </div>
+
+        <!-- 6. Worker Rosters & Leave Panel -->
+        <div id="admin-workers-panel" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <span style="font-size:13px;color:var(--text-muted)">Toggle worker shift availability. Workers on leave are immediately blocked from Service Desk dispatch.</span>
+            <button onclick="loadAdminWorkers()" class="run-btn outline" style="padding:4px 10px;font-size:11px">↻ Refresh</button>
+          </div>
+          <div id="admin-workers-container"></div>
+        </div>
+
+        <!-- 7. Audit Log Panel -->
+        <div id="admin-audit-panel" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <span style="font-size:13px;color:var(--text-muted)">System audit trail of state changes and user events</span>
+            <button onclick="loadAdminAudit()" class="run-btn outline" style="padding:4px 10px;font-size:11px">↻ Refresh</button>
+          </div>
+          <div id="admin-audit-container"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 7. Account & Demo Switcher Workspace ── -->
+  <div class="ws-overlay" id="ws-account" data-state="hidden">
+    <div class="ws-modal" style="max-width:680px">
+      <div class="ws-modal-header">
+        <div class="ws-title-row">
+          <span class="ws-icon-emoji">🔐</span>
+          <h2>My Account</h2>
+          <span class="ws-badge live">● SECURE</span>
+        </div>
+        <button class="ws-close" onclick="closeWorkspace('ws-account')">✕</button>
+      </div>
+      <div class="ws-modal-body">
+        <!-- Current Profile Card -->
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:20px;margin-bottom:20px">
+          <div style="display:flex;align-items:center;gap:16px">
+            <div class="profile-avatar" id="acc-avatar-icon" style="width:54px;height:54px;font-size:22px;background:linear-gradient(135deg,#8fba4e,#4ade80);color:#0a1205;font-weight:700">U</div>
+            <div style="flex:1">
+              <h3 id="acc-name" style="margin:0 0 4px;font-size:18px">User</h3>
+              <div id="acc-email" style="font-size:13px;color:var(--text-muted);margin-bottom:4px">email@srmist.edu.in</div>
+              <div><span id="acc-role" style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:99px;background:#4ade8022;color:#4ade80">STUDENT</span></div>
+            </div>
+            <button id="acc-logout-btn" class="run-btn outline" style="padding:8px 16px;font-size:12px;background:rgba(248,113,113,0.12);color:#f87171;border-color:#f8717144">Sign Out</button>
+          </div>
+        </div>
+
+        <!-- Quick Demo Switcher -->
+        <div class="ws-section-title">Quick Demo Persona Switcher</div>
+        <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px">Switch roles with 1 click to test permissions, workflows, and role-based views:</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px">
+          <button class="run-btn outline demo-switch-btn" data-email="admin@srmist.edu.in" data-pass="Admin@123" style="font-size:12px;text-align:left;padding:10px 12px">
+            👑 <b>Super Admin</b><br><span style="font-size:10px;color:var(--text-muted)">admin@srmist.edu.in</span>
+          </button>
+          <button class="run-btn outline demo-switch-btn" data-email="hosteloffice@srmist.edu.in" data-pass="Office@123" style="font-size:12px;text-align:left;padding:10px 12px">
+            🏢 <b>Hostel Office</b><br><span style="font-size:10px;color:var(--text-muted)">Assign workers</span>
+          </button>
+          <button class="run-btn outline demo-switch-btn" data-email="warden1@srmist.edu.in" data-pass="Warden@123" style="font-size:12px;text-align:left;padding:10px 12px">
+            🛡️ <b>Warden (A-Block)</b><br><span style="font-size:10px;color:var(--text-muted)">Review complaints</span>
+          </button>
+          <button class="run-btn outline demo-switch-btn" data-email="worker1@srmist.edu.in" data-pass="Worker@123" style="font-size:12px;text-align:left;padding:10px 12px">
+            👷 <b>Worker (Electrical)</b><br><span style="font-size:10px;color:var(--text-muted)">Start &amp; finish work</span>
+          </button>
+          <button class="run-btn outline demo-switch-btn" data-email="ra23110000@srmist.edu.in" data-pass="Student@123" style="font-size:12px;text-align:left;padding:10px 12px">
+            🎓 <b>Student</b><br><span style="font-size:10px;color:var(--text-muted)">Submit ticket &amp; rate</span>
+          </button>
+          <button class="run-btn outline demo-switch-btn" data-email="faculty1@srmist.edu.in" data-pass="Faculty@123" style="font-size:12px;text-align:left;padding:10px 12px">
+            👨‍🏫 <b>Faculty</b><br><span style="font-size:10px;color:var(--text-muted)">Book labs &amp; halls</span>
+          </button>
+          <button class="run-btn outline demo-switch-btn" data-email="resmgr@srmist.edu.in" data-pass="ResMgr@123" style="font-size:12px;text-align:left;padding:10px 12px">
+            📋 <b>Resource Manager</b><br><span style="font-size:10px;color:var(--text-muted)">Approve bookings</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Loader -->
+
+  <div class="global-loader" id="global-loader" style="display:none">
+    <div class="loader-spinner"></div>
+    <p id="loader-msg">Processing request...</p>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Application Scripts -->
+  <script src="js/api.js"></script>
+  <script src="js/environment.js?v=cortex_env_v4"></script>
+  <script src="js/cortex-app.js?v=cortex_env_v4"></script>
+</body>
+</html>

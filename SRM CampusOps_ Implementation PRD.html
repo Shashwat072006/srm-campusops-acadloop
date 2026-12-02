@@ -1,0 +1,551 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}</style><style>:root{color-scheme:light dark;--md-bg:#fff;--md-text:rgba(0,0,0,.8);--md-muted:rgba(0,0,0,.6);--md-fill:rgba(0,0,0,.04);--md-fill-strong:rgba(0,0,0,.06);--md-rule:rgba(0,0,0,.1);--md-rule-strong:rgba(0,0,0,.16);--md-link:hsl(210 100% 45%)}@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--md-bg:#0d0d0d;--md-text:rgba(255,255,255,.85);--md-muted:rgba(255,255,255,.6);--md-fill:rgba(255,255,255,.06);--md-fill-strong:rgba(255,255,255,.09);--md-rule:rgba(255,255,255,.14);--md-rule-strong:rgba(255,255,255,.22);--md-link:hsl(210 100% 72%)}}:root[data-theme="dark"]{color-scheme:dark;--md-bg:#0d0d0d;--md-text:rgba(255,255,255,.85);--md-muted:rgba(255,255,255,.6);--md-fill:rgba(255,255,255,.06);--md-fill-strong:rgba(255,255,255,.09);--md-rule:rgba(255,255,255,.14);--md-rule-strong:rgba(255,255,255,.22);--md-link:hsl(210 100% 72%)}:root[data-theme="light"]{color-scheme:light}@media print{:root,:root[data-theme="dark"]{color-scheme:light;--md-bg:#fff;--md-text:rgba(0,0,0,.8);--md-muted:rgba(0,0,0,.6);--md-fill:rgba(0,0,0,.04);--md-fill-strong:rgba(0,0,0,.06);--md-rule:rgba(0,0,0,.1);--md-rule-strong:rgba(0,0,0,.16);--md-link:hsl(210 100% 45%)}}body{background:var(--md-bg);color:var(--md-text);max-width:720px;margin:0 auto;padding:32px;display:flex;flex-direction:column;gap:10px;font:14px/1.55 -apple-system,BlinkMacSystemFont,'SF Pro','Segoe UI',sans-serif;overflow-wrap:break-word}body>:first-child{margin-top:0}h1,h2,h3,h4,h5,h6{margin:6px 0 0;line-height:1.25;font-weight:600;text-wrap:balance}h1{font-size:1.35em}h2{font-size:1.15em;color:var(--md-muted)}h3,h4,h5,h6{font-size:1em}p,ul,ol,blockquote,table,pre,hr{margin:0}strong{font-weight:600}a{color:var(--md-link);text-decoration:none}a:hover{text-decoration:underline}ul,ol{display:flex;flex-direction:column;gap:6px;padding-left:22px}ul{list-style:disc}ol{list-style:decimal}:is(li,td,th)>*+:is(p,ul,ol,blockquote){margin-top:6px}blockquote{display:flex;flex-direction:column;gap:10px;border-left:2px solid var(--md-rule);padding-left:10px;color:var(--md-muted)}:not(pre)>code{background:var(--md-fill);padding:1px 3px;border-radius:4px;font:.92em 'SF Mono',ui-monospace,Menlo,Consolas,monospace}a>code{background:none;color:inherit}pre{background:var(--md-fill);padding:10px 12px;border-radius:6px;overflow-x:auto;font:12px/1.5 'SF Mono',ui-monospace,Menlo,Consolas,monospace;margin-block:4px}pre code{background:none;padding:0;font:inherit}table{width:100%;border-collapse:separate;border-spacing:2px;font:inherit}th,td{padding:6px 8px;border-radius:3px;text-align:left;vertical-align:top}th{background:var(--md-fill-strong);font-weight:600}td{background:var(--md-fill)}:is(th,td) :not(pre)>code{background:transparent}hr{border:0;border-top:1px solid var(--md-rule-strong);margin-block:10px}img{max-width:100%;height:auto;border-radius:4px}</style>
+</head><body>
+<h1>SRM CampusOps: Implementation PRD</h1>
+<p><strong>Hackathon:</strong> Category 3, Institution Innovation (SRMIST KTR Campus)
+<strong>Covers:</strong> (1) Campus problem solution, (2) Smart Resource Allocation System, (3) SRM Service Desk for hostel students</p>
+<hr>
+<h2>1. Overview</h2>
+<p><strong>One-liner:</strong> A single web platform where students raise hostel complaints with photo evidence and track them to closure, and where faculty and staff book limited campus resources (classrooms, labs, halls, vehicles, equipment, workers) without clashes.</p>
+<p><strong>Why one product:</strong> Both problems are the same pattern: <em>a request → approval chain → allocation of a limited resource → status tracking</em>. In the Service Desk, the limited resource is <strong>maintenance workers</strong>. In the Allocation module, it is <strong>rooms, labs, and equipment</strong>. One engine serves both.</p>
+<h3>1.1 Problem Statement</h3>
+<p><strong>Problem A: Hostel complaints (real-time, daily)</strong></p>
+<ul>
+<li>Complaints are raised verbally, in registers, or over calls and WhatsApp, so there is no record.</li>
+<li>Students cannot see whether a complaint was seen, approved, or assigned.</li>
+<li>The warden → hostel office → worker chain has no accountability, delays are invisible, and remarks are lost.</li>
+</ul>
+<p><strong>Problem B: Resource clashes</strong></p>
+<ul>
+<li>Classrooms, labs, seminar halls, vehicles, and equipment are booked through manual letters or chat, which causes double bookings, idle resources, and no utilization data.</li>
+</ul>
+<h3>1.2 Goals</h3>
+<ol>
+<li>Any hostel student can raise a complaint in under 60 seconds with a photo.</li>
+<li>Every complaint has a visible status, timeline, and named owner at each stage.</li>
+<li>Zero double-bookings through automatic conflict detection.</li>
+<li>Admins can see utilization and SLA performance on dashboards.</li>
+</ol>
+<h3>1.3 Non-Goals</h3>
+<p>Payments, biometric attendance, native mobile apps (the web app will be mobile-responsive), and integration with SRM's ERP (mocked with seed data).</p>
+<hr>
+<h2>2. Users and Roles</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Who</th>
+<th>Main abilities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Student</strong></td>
+<td>Hostel resident</td>
+<td>Raise complaints, track status, confirm or reopen, rate, request study rooms and equipment</td>
+</tr>
+<tr>
+<td><strong>Warden</strong></td>
+<td>Block warden</td>
+<td>Review complaints of own block, approve, reject, or ask for info, add remarks</td>
+</tr>
+<tr>
+<td><strong>Hostel Office Admin</strong></td>
+<td>Hostel office</td>
+<td>Final approval, assign worker, set priority and deadline, manage workers, reports</td>
+</tr>
+<tr>
+<td><strong>Worker / Technician</strong></td>
+<td>Electrician, plumber, etc.</td>
+<td>See assigned jobs, update status, upload completion proof</td>
+</tr>
+<tr>
+<td><strong>Faculty / Staff</strong></td>
+<td>Requesters</td>
+<td>Create resource requests, view own bookings</td>
+</tr>
+<tr>
+<td><strong>Resource Manager (HOD / Dept Admin)</strong></td>
+<td>Owner of a resource</td>
+<td>Approve or reject requests, register resources, set availability</td>
+</tr>
+<tr>
+<td><strong>Super Admin</strong></td>
+<td>Institution admin</td>
+<td>Manage users and roles, categories, blocks, all dashboards</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>3. Module A: SRM Service Desk (Hostel)</h2>
+<h3>3.1 Complaint Workflow</h3>
+<pre><code>Submitted → Warden Review ──(Reject, reason)──→ Rejected (student can re-raise)
+                 │
+                 ├──(Need info)──→ Info Requested → student replies → Warden Review
+                 ▼
+          Warden Approved → Forwarded to Hostel Office
+                 ▼
+          Office Admin Approved ──(Reject, reason)──→ Rejected
+                 ▼
+          Worker Assigned → In Progress → Work Completed (proof photo)
+                 ▼
+          Student Confirms → Closed        (or Reopened → back to Office Admin)
+</code></pre>
+<p>Every transition writes a row to <code>complaint_timeline</code> with the actor, timestamp, and <strong>remark</strong>. Remarks are visible to the student and to all roles above the current stage.</p>
+<h3>3.2 Features</h3>
+<p><strong>F1. Complaint creation with image scan</strong></p>
+<ul>
+<li>Camera capture or upload (up to 3 images), plus block, floor, room, and description.</li>
+<li><strong>AI scan (differentiator):</strong> the image is sent to the Claude API (vision). It returns a suggested <em>category</em>, <em>priority</em>, and a one-line description, all pre-filled and editable by the student. Fallback if the API is unavailable: manual category selection.</li>
+<li>Categories: Electrical, Plumbing, Carpentry/Furniture, Housekeeping, Wi-Fi/Network, Mess/Food, Pest Control, Laundry, Security, Other.</li>
+<li>Priority: Low, Medium, High, Emergency. Emergency items skip queue ordering and alert the warden.</li>
+</ul>
+<p><strong>F2. Status tracking</strong></p>
+<ul>
+<li>Visual timeline (stepper) per complaint with a status badge and timestamps.</li>
+<li>In-app notifications, plus optional email, on every status change.</li>
+<li>Unique ticket ID, e.g. <code>HST-2026-00123</code>.</li>
+</ul>
+<p><strong>F3. Multi-level approval and assignment</strong></p>
+<ul>
+<li>Warden queue filtered by block, with approve, reject, or ask-for-info actions and remarks.</li>
+<li>Office Admin queue with worker assignment suggestions (see 3.3), deadline, and remarks.</li>
+</ul>
+<p><strong>F4. Worker workflow</strong></p>
+<ul>
+<li>Worker sees a job list, marks <em>In Progress</em>, then uploads an after-work photo and notes to mark <em>Completed</em>.</li>
+</ul>
+<p><strong>F5. Closure and feedback</strong></p>
+<ul>
+<li>The student confirms resolution or reopens with a reason. A 1-5 star rating and a comment are collected.</li>
+</ul>
+<p><strong>F6. SLA and escalation</strong></p>
+<ul>
+<li>Each stage has an SLA (e.g., warden 12h, office 24h, Emergency 4h). Overdue items are highlighted and auto-escalated (notify the next role up).</li>
+</ul>
+<h3>3.3 Worker Assignment (link to Module B)</h3>
+<p>Workers are stored as resources of type <code>WORKER</code> with skill (category), shift, and current load. The assignment screen shows only workers who match the category, are on shift, and have no overlapping job, using the same conflict-check function as Module B.</p>
+<hr>
+<h2>4. Module B: Smart Resource Allocation</h2>
+<h3>4.1 Resource Types</h3>
+<p>Classrooms, labs, seminar halls, meeting rooms, hostel study rooms/common halls, vehicles, equipment (projectors, lab kits), and workers.</p>
+<h3>4.2 Features (mapped to the required list)</h3>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Resource registration</strong></td>
+<td>Manager adds a resource: name, type, building/location, capacity, features (AC, projector), owning department, photo, status (Active/Under Maintenance)</td>
+</tr>
+<tr>
+<td><strong>Availability management</strong></td>
+<td>Weekly recurring available hours, blackout dates/maintenance blocks, and a calendar view per resource</td>
+</tr>
+<tr>
+<td><strong>Request creation</strong></td>
+<td>Requester picks a resource type, date, start/end time, and purpose. The system filters to available resources matching capacity and features</td>
+</tr>
+<tr>
+<td><strong>Allocation</strong></td>
+<td>On approval, a booking is created and locked to the time slot. Manager can also allocate directly</td>
+</tr>
+<tr>
+<td><strong>Conflict detection</strong></td>
+<td>Overlap check on every request and approval (see 4.3). Conflicting requests are blocked with a message and <strong>alternative suggestions</strong> (other free rooms or nearest free slots)</td>
+</tr>
+<tr>
+<td><strong>Approval / rejection workflow</strong></td>
+<td>Pending → Approved / Rejected (with remark) → Allocated → Completed / Cancelled. Optional two-level approval (HOD → Resource Manager)</td>
+</tr>
+<tr>
+<td><strong>Utilization dashboard</strong></td>
+<td>Utilization % per resource, per type, and per department; peak hours heatmap; idle resources; request approval rate; top requesters</td>
+</tr>
+</tbody>
+</table>
+<h3>4.3 Conflict Detection Logic</h3>
+<p>Two bookings conflict when they are for the same resource and their time ranges overlap:</p>
+<pre><code class="language-sql">SELECT 1 FROM allocations
+WHERE resource_id = :rid
+  AND status IN (&#39;APPROVED&#39;,&#39;ALLOCATED&#39;)
+  AND start_time &lt; :new_end
+  AND end_time   &gt; :new_start
+LIMIT 1;
+</code></pre>
+<p>Also check that the slot falls within the resource's <code>availability_rules</code> and outside its <code>blackout_periods</code>. Run the check <strong>inside a database transaction</strong> at approval time to avoid race conditions.</p>
+<p><strong>Utilization %</strong> = booked hours ÷ available hours in the selected period.</p>
+<hr>
+<h2>5. Requirement Checklist (Category 3)</h2>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Where it is met</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identify real SRMIST problem</td>
+<td>Hostel complaint chaos and resource clashes (Sec. 1.1)</td>
+</tr>
+<tr>
+<td>Explain problem and solution</td>
+<td>Sec. 1 and 3 to 4</td>
+</tr>
+<tr>
+<td>Registration / login</td>
+<td>Email + register number/staff ID, role-based JWT login, restricted to <code>@srmist.edu.in</code></td>
+</tr>
+<tr>
+<td>At least 3 main features</td>
+<td>AI image complaint, multi-level approval, worker assignment, SLA escalation, resource booking, conflict detection</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>PostgreSQL (Sec. 7)</td>
+</tr>
+<tr>
+<td>User dashboard</td>
+<td>Role-specific dashboards (Sec. 9)</td>
+</tr>
+<tr>
+<td>Request / action workflow</td>
+<td>Complaint workflow and booking workflow</td>
+</tr>
+<tr>
+<td>Status tracking</td>
+<td>Timeline and status badges for both modules</td>
+</tr>
+<tr>
+<td>Basic admin module</td>
+<td>User, role, category, block, resource, and worker management, plus reports</td>
+</tr>
+<tr>
+<td>Working prototype</td>
+<td>Demo script (Sec. 12)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>6. Tech Stack (hackathon-friendly)</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Choice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frontend</td>
+<td>Next.js (React) + Tailwind CSS, Recharts for charts, FullCalendar for booking calendar</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td>Next.js API routes, or Node.js + Express</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>PostgreSQL (Supabase or Neon free tier) with Prisma ORM</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>JWT or NextAuth with role-based middleware, bcrypt password hashing</td>
+</tr>
+<tr>
+<td>File storage</td>
+<td>Supabase Storage or Cloudinary (complaint and proof images)</td>
+</tr>
+<tr>
+<td>AI (bonus)</td>
+<td>Claude API vision for image classification</td>
+</tr>
+<tr>
+<td>Notifications</td>
+<td>In-app table plus Nodemailer email</td>
+</tr>
+<tr>
+<td>Deploy</td>
+<td>Vercel + Supabase</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>7. Database Schema</h2>
+<pre><code>users(id, name, email, password_hash, role, reg_no_or_staff_id, phone, block_id, room_no, department, created_at)
+blocks(id, name, warden_id)
+
+-- Service Desk
+categories(id, name, default_priority, sla_hours)
+complaints(id, ticket_no, student_id, block_id, room_no, category_id, title, description,
+           priority, status, ai_suggested_category, worker_id, deadline, rating, feedback,
+           created_at, updated_at, closed_at)
+complaint_images(id, complaint_id, url, kind)              -- kind: ISSUE | PROOF
+complaint_timeline(id, complaint_id, actor_id, from_status, to_status, remark, created_at)
+
+-- Resource Allocation
+resources(id, name, type, location, capacity, features_json, dept, status, photo_url, owner_id)
+availability_rules(id, resource_id, day_of_week, start_time, end_time)
+blackout_periods(id, resource_id, start_at, end_at, reason)
+resource_requests(id, requester_id, resource_id, purpose, start_time, end_time,
+                  status, approver_id, remark, created_at)
+allocations(id, request_id, resource_id, complaint_id NULL, start_time, end_time, status)
+
+-- Common
+notifications(id, user_id, message, link, is_read, created_at)
+audit_logs(id, actor_id, action, entity, entity_id, created_at)
+</code></pre>
+<p><code>allocations.complaint_id</code> is how a worker allocation ties back to a complaint.</p>
+<p><strong>Status enums</strong></p>
+<ul>
+<li>Complaint: <code>SUBMITTED, INFO_REQUESTED, WARDEN_APPROVED, OFFICE_APPROVED, ASSIGNED, IN_PROGRESS, COMPLETED, CLOSED, REOPENED, REJECTED</code></li>
+<li>Request: <code>PENDING, APPROVED, REJECTED, ALLOCATED, COMPLETED, CANCELLED</code></li>
+</ul>
+<hr>
+<h2>8. API Endpoints (REST)</h2>
+<p><strong>Auth:</strong> <code>POST /auth/register</code>, <code>POST /auth/login</code>, <code>GET /me</code></p>
+<p><strong>Complaints</strong></p>
+<ul>
+<li><code>POST /complaints</code> (multipart, with images)</li>
+<li><code>POST /complaints/ai-suggest</code> (image in, category/priority out)</li>
+<li><code>GET /complaints?mine=true|block=|status=</code></li>
+<li><code>GET /complaints/:id</code> (with timeline)</li>
+<li><code>PATCH /complaints/:id/warden</code> (<code>{action, remark}</code>)</li>
+<li><code>PATCH /complaints/:id/office</code> (<code>{action, remark, workerId, deadline}</code>)</li>
+<li><code>PATCH /complaints/:id/worker</code> (<code>{status, proofImage, remark}</code>)</li>
+<li><code>PATCH /complaints/:id/close</code> (<code>{confirm|reopen, rating, remark}</code>)</li>
+</ul>
+<p><strong>Resources</strong></p>
+<ul>
+<li><code>POST /resources</code>, <code>GET /resources?type=&amp;capacity=&amp;date=</code></li>
+<li><code>PUT /resources/:id/availability</code>, <code>POST /resources/:id/blackout</code></li>
+<li><code>POST /requests</code> (runs conflict check), <code>GET /requests?status=</code></li>
+<li><code>PATCH /requests/:id</code> (<code>{approve|reject, remark}</code>, re-checks conflict in a transaction)</li>
+<li><code>GET /resources/:id/calendar</code></li>
+<li><code>GET /resources/suggest-alternatives?start=&amp;end=&amp;type=</code></li>
+</ul>
+<p><strong>Admin / analytics</strong></p>
+<ul>
+<li><code>GET /admin/users</code>, <code>PATCH /admin/users/:id/role</code></li>
+<li><code>GET /analytics/utilization</code>, <code>GET /analytics/complaints</code> (by category, by block, average resolution time, SLA breaches)</li>
+</ul>
+<hr>
+<h2>9. Screens and Dashboards</h2>
+<p><strong>Common:</strong> Landing page, Login, Register, Notifications, Profile</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Dashboard contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Student</strong></td>
+<td>Raise Complaint (camera, AI suggestion), My Complaints with status chips, ticket timeline, feedback modal, Book Study Room</td>
+</tr>
+<tr>
+<td><strong>Warden</strong></td>
+<td>Pending queue for own block, priority filter, complaint detail with images and Approve / Reject / Ask Info + remark, block statistics</td>
+</tr>
+<tr>
+<td><strong>Hostel Office Admin</strong></td>
+<td>Approved-by-warden queue, Assign Worker (filtered suggestions), overdue and SLA panel, worker workload, category and block charts, export CSV</td>
+</tr>
+<tr>
+<td><strong>Worker</strong></td>
+<td>My Jobs (today, upcoming), job detail with location, Start / Complete with proof upload</td>
+</tr>
+<tr>
+<td><strong>Faculty / Staff</strong></td>
+<td>Browse and filter resources, availability calendar, New Request form, My Requests with status</td>
+</tr>
+<tr>
+<td><strong>Resource Manager</strong></td>
+<td>Pending requests with conflict warnings, approve/reject with remark, resource registration and availability editor</td>
+</tr>
+<tr>
+<td><strong>Super Admin</strong></td>
+<td>Users and roles, categories and SLA settings, blocks and wardens, <strong>Utilization Dashboard</strong> (utilization % by resource, peak-hour heatmap, idle resources, approval rate), complaint analytics</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>10. Access Control Summary</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Student</th>
+<th>Warden</th>
+<th>Office</th>
+<th>Worker</th>
+<th>Faculty</th>
+<th>Res. Mgr</th>
+<th>Admin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Create complaint</td>
+<td>✔</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>View own complaints</td>
+<td>✔</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Approve at warden stage</td>
+<td></td>
+<td>✔ (own block)</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Approve and assign worker</td>
+<td></td>
+<td></td>
+<td>✔</td>
+<td></td>
+<td></td>
+<td></td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Update job status</td>
+<td></td>
+<td></td>
+<td></td>
+<td>✔ (own)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Create resource request</td>
+<td>✔ (study rooms)</td>
+<td></td>
+<td></td>
+<td></td>
+<td>✔</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Approve resource request</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>✔ (own resources)</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Manage users and config</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>✔</td>
+</tr>
+</tbody>
+</table>
+<p>Enforce roles on the server, not just in the UI.</p>
+<hr>
+<h2>11. Non-Functional Requirements</h2>
+<ul>
+<li>Mobile-first responsive UI (students will use phones).</li>
+<li>Image compression on upload (max 1 MB each).</li>
+<li>Passwords hashed with bcrypt, JWT in httpOnly cookie, input validation, and rate limiting on login.</li>
+<li>Audit log for every status change.</li>
+<li>Page loads under 3 seconds on average campus Wi-Fi.</li>
+</ul>
+<hr>
+<h2>12. Delivery Plan</h2>
+<h3>Build order (prioritize the demo path)</h3>
+<ol>
+<li><strong>Foundation:</strong> auth, roles, schema, seed data (blocks, wardens, workers, 15 resources, 20 complaints).</li>
+<li><strong>Service Desk core:</strong> create complaint, warden approve, office assign, worker complete, student close, timeline.</li>
+<li><strong>Resource core:</strong> register resource, availability, request, conflict detection, approval.</li>
+<li><strong>Dashboards:</strong> student, warden, office, and the utilization/analytics charts.</li>
+<li><strong>Extras:</strong> AI image suggestion, notifications, SLA escalation, alternatives suggestion.</li>
+<li><strong>Polish:</strong> responsive fixes, demo data, deploy, backup video.</li>
+</ol>
+<h3>Suggested team split (4 members)</h3>
+<ul>
+<li><strong>Dev 1:</strong> auth, roles, admin module</li>
+<li><strong>Dev 2:</strong> Service Desk workflow and worker module</li>
+<li><strong>Dev 3:</strong> Resource allocation, conflict engine, calendar</li>
+<li><strong>Dev 4:</strong> UI/UX, dashboards and charts, AI integration, demo and pitch</li>
+</ul>
+<h3>Demo script (5 minutes)</h3>
+<ol>
+<li>Student logs in, photographs a leaking tap, AI suggests <em>Plumbing / High</em>, and the student submits.</li>
+<li>Warden sees it in the queue, approves with a remark, and it forwards to the hostel office.</li>
+<li>Office admin approves and assigns an available plumber, and the student sees the timeline update live.</li>
+<li>Worker uploads a completion photo, and the student confirms and rates.</li>
+<li>Faculty requests Seminar Hall A for 2 to 4 PM, and a second faculty member requests overlapping time, so <strong>the conflict is detected and alternatives are shown</strong>.</li>
+<li>Manager approves the booking, and the admin opens the <strong>utilization dashboard</strong>.</li>
+</ol>
+<h3>Judging pitch points</h3>
+<ul>
+<li>Solves a real daily problem, with real SRM roles (warden, hostel office).</li>
+<li>Meets every minimum requirement for both problem statements.</li>
+<li>One engine reused across two modules, with a clear architecture.</li>
+<li>AI-assisted complaint triage and conflict alternatives as differentiators.</li>
+<li>Measurable impact: resolution time, SLA breaches, utilization %.</li>
+</ul>
+<h3>Stretch ideas (only if time remains)</h3>
+<p>QR code on each room that opens a pre-filled complaint; WhatsApp or SMS alerts; recurring bookings; duplicate-complaint detection (one leak reported by five students becomes one ticket); mess feedback and menu voting; multilingual UI (Tamil, Hindi).</p>
+<hr>
+<h2>13. Risks and Mitigations</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scope too large for the time available</td>
+<td>Follow the build order; ship the demo path first, treat extras as optional</td>
+</tr>
+<tr>
+<td>AI API failure during the demo</td>
+<td>Manual category fallback; pre-recorded backup video</td>
+</tr>
+<tr>
+<td>Race conditions in booking</td>
+<td>DB transaction plus re-check at approval</td>
+</tr>
+<tr>
+<td>Poor Wi-Fi at venue</td>
+<td>Deploy early, keep a local build as backup</td>
+</tr>
+</tbody>
+</table>
+
+</body></html>

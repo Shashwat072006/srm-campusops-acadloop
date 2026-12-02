@@ -1,0 +1,787 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}</style><style>:root{color-scheme:light dark;--md-bg:#fff;--md-text:rgba(0,0,0,.8);--md-muted:rgba(0,0,0,.6);--md-fill:rgba(0,0,0,.04);--md-fill-strong:rgba(0,0,0,.06);--md-rule:rgba(0,0,0,.1);--md-rule-strong:rgba(0,0,0,.16);--md-link:hsl(210 100% 45%)}@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--md-bg:#0d0d0d;--md-text:rgba(255,255,255,.85);--md-muted:rgba(255,255,255,.6);--md-fill:rgba(255,255,255,.06);--md-fill-strong:rgba(255,255,255,.09);--md-rule:rgba(255,255,255,.14);--md-rule-strong:rgba(255,255,255,.22);--md-link:hsl(210 100% 72%)}}:root[data-theme="dark"]{color-scheme:dark;--md-bg:#0d0d0d;--md-text:rgba(255,255,255,.85);--md-muted:rgba(255,255,255,.6);--md-fill:rgba(255,255,255,.06);--md-fill-strong:rgba(255,255,255,.09);--md-rule:rgba(255,255,255,.14);--md-rule-strong:rgba(255,255,255,.22);--md-link:hsl(210 100% 72%)}:root[data-theme="light"]{color-scheme:light}@media print{:root,:root[data-theme="dark"]{color-scheme:light;--md-bg:#fff;--md-text:rgba(0,0,0,.8);--md-muted:rgba(0,0,0,.6);--md-fill:rgba(0,0,0,.04);--md-fill-strong:rgba(0,0,0,.06);--md-rule:rgba(0,0,0,.1);--md-rule-strong:rgba(0,0,0,.16);--md-link:hsl(210 100% 45%)}}body{background:var(--md-bg);color:var(--md-text);max-width:720px;margin:0 auto;padding:32px;display:flex;flex-direction:column;gap:10px;font:14px/1.55 -apple-system,BlinkMacSystemFont,'SF Pro','Segoe UI',sans-serif;overflow-wrap:break-word}body>:first-child{margin-top:0}h1,h2,h3,h4,h5,h6{margin:6px 0 0;line-height:1.25;font-weight:600;text-wrap:balance}h1{font-size:1.35em}h2{font-size:1.15em;color:var(--md-muted)}h3,h4,h5,h6{font-size:1em}p,ul,ol,blockquote,table,pre,hr{margin:0}strong{font-weight:600}a{color:var(--md-link);text-decoration:none}a:hover{text-decoration:underline}ul,ol{display:flex;flex-direction:column;gap:6px;padding-left:22px}ul{list-style:disc}ol{list-style:decimal}:is(li,td,th)>*+:is(p,ul,ol,blockquote){margin-top:6px}blockquote{display:flex;flex-direction:column;gap:10px;border-left:2px solid var(--md-rule);padding-left:10px;color:var(--md-muted)}:not(pre)>code{background:var(--md-fill);padding:1px 3px;border-radius:4px;font:.92em 'SF Mono',ui-monospace,Menlo,Consolas,monospace}a>code{background:none;color:inherit}pre{background:var(--md-fill);padding:10px 12px;border-radius:6px;overflow-x:auto;font:12px/1.5 'SF Mono',ui-monospace,Menlo,Consolas,monospace;margin-block:4px}pre code{background:none;padding:0;font:inherit}table{width:100%;border-collapse:separate;border-spacing:2px;font:inherit}th,td{padding:6px 8px;border-radius:3px;text-align:left;vertical-align:top}th{background:var(--md-fill-strong);font-weight:600}td{background:var(--md-fill)}:is(th,td) :not(pre)>code{background:transparent}hr{border:0;border-top:1px solid var(--md-rule-strong);margin-block:10px}img{max-width:100%;height:auto;border-radius:4px}</style>
+</head><body>
+<h1>SRM CampusOps: Functional Completion PRD</h1>
+<p><strong>Purpose:</strong> Your frontend (six &quot;root&quot; cards) is built but the cards don't do anything. This document specifies exactly what must exist behind every card, tag, and button so that <strong>each click leads to a fully working feature</strong>.</p>
+<p><strong>Assumed stack</strong> (adapt names if yours differs): Next.js (App Router) + Tailwind, Node API routes, PostgreSQL + Prisma, JWT cookie auth, Supabase/Cloudinary storage, Claude API for AI. The schema from the earlier PRD is the base; additions are in Section 10.</p>
+<hr>
+<h2>0. Why nothing works right now, and the fix</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Card click does nothing</td>
+<td>Card is a <code>&lt;div&gt;</code> or <code>&lt;a&gt;</code> with no <code>href</code>/<code>onClick</code></td>
+<td>Wrap in <code>&lt;Link href=&quot;/route&quot;&gt;</code>; every card and tag gets a real route (Section 1.1)</td>
+</tr>
+<tr>
+<td>Click goes to blank/404</td>
+<td>Target pages don't exist</td>
+<td>Create every route in 1.1, even as a shell first</td>
+</tr>
+<tr>
+<td>Pages load but empty</td>
+<td>No API/DB behind them</td>
+<td>Build endpoints in each module section, seed the DB (Section 11)</td>
+</tr>
+<tr>
+<td>Anyone can open anything</td>
+<td>No auth guard</td>
+<td>Middleware: token check + role check per route (Section 1.2)</td>
+</tr>
+<tr>
+<td>Data doesn't update live</td>
+<td>No realtime channel</td>
+<td>SSE or Supabase Realtime (Section 1.4)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rule for the whole project:</strong> a feature is not &quot;done&quot; until it passes its acceptance criteria and the QA matrix in Section 12.</p>
+<hr>
+<h2>1. Global Foundation (build first)</h2>
+<h3>1.1 Route Map (every card and tag is a link)</h3>
+<table>
+<thead>
+<tr>
+<th>Card / Tag</th>
+<th>Route</th>
+<th>Who can open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Landing</strong></td>
+<td><code>/</code></td>
+<td>Public (cards prompt login if signed out)</td>
+</tr>
+<tr>
+<td>Login / Register</td>
+<td><code>/login</code>, <code>/register</code></td>
+<td>Public</td>
+</tr>
+<tr>
+<td><strong>Service Desk</strong> card → &quot;Open Service Desk&quot;</td>
+<td><code>/service-desk</code></td>
+<td>Student, Warden, Office Admin, Worker, Admin</td>
+</tr>
+<tr>
+<td>tag <em>AI Triage</em></td>
+<td><code>/service-desk/new?focus=ai</code></td>
+<td>Student</td>
+</tr>
+<tr>
+<td>tag <em>Photo Upload</em></td>
+<td><code>/service-desk/new</code></td>
+<td>Student</td>
+</tr>
+<tr>
+<td>tag <em>Timeline</em></td>
+<td><code>/service-desk/timeline</code> (list of own tickets → <code>/service-desk/[id]</code>)</td>
+<td>All Service Desk roles</td>
+</tr>
+<tr>
+<td><strong>Resource</strong> card → &quot;Open Booking Panel&quot;</td>
+<td><code>/resources</code></td>
+<td>Faculty, Staff, Student (study rooms), Resource Manager, Admin</td>
+</tr>
+<tr>
+<td>tag <em>Conflict Detection</em></td>
+<td><code>/resources/book?demo=conflict</code></td>
+<td>Requesters</td>
+</tr>
+<tr>
+<td>tag <em>Calendar</em></td>
+<td><code>/resources/calendar</code></td>
+<td>All resource roles</td>
+</tr>
+<tr>
+<td>tag <em>Alternatives</em></td>
+<td><code>/resources/book?view=alternatives</code></td>
+<td>Requesters</td>
+</tr>
+<tr>
+<td><strong>Analytics</strong> card → &quot;Open Dashboard&quot;</td>
+<td><code>/analytics</code></td>
+<td>Warden (own block), Office Admin, Resource Manager (own), Admin</td>
+</tr>
+<tr>
+<td>tag <em>Utilization %</em></td>
+<td><code>/analytics/utilization</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td>tag <em>Peak Heatmap</em></td>
+<td><code>/analytics/heatmap</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td>tag <em>SLA Tracker</em></td>
+<td><code>/analytics/sla</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td><strong>Notifications</strong> card → &quot;Open Notifications&quot;</td>
+<td><code>/notifications</code></td>
+<td>Everyone signed in</td>
+</tr>
+<tr>
+<td>tags <em>Real-time / Mark Read / Escalations</em></td>
+<td><code>/notifications</code>, <code>/notifications?filter=escalations</code></td>
+<td>Everyone</td>
+</tr>
+<tr>
+<td><strong>AcadLoop</strong> card</td>
+<td><code>/acadloop</code></td>
+<td>Student (faculty see timetable only)</td>
+</tr>
+<tr>
+<td>tags <em>Attendance / Marks / Timetable</em></td>
+<td><code>/acadloop/attendance</code>, <code>/marks</code>, <code>/timetable</code></td>
+<td>Student</td>
+</tr>
+<tr>
+<td><strong>Admin</strong> card</td>
+<td><code>/admin</code></td>
+<td>Super Admin (Office Admin sees limited tabs)</td>
+</tr>
+<tr>
+<td>tags <em>Users / Roles / SLA Config</em></td>
+<td><code>/admin/users</code>, <code>/admin/roles</code>, <code>/admin/sla</code></td>
+<td>Admin</td>
+</tr>
+</tbody>
+</table>
+<h3>1.2 Auth and Role Guard</h3>
+<ul>
+<li><code>POST /api/auth/register</code> (email must end <code>@srmist.edu.in</code>, register no./staff ID, role = Student by default; staff roles are assigned by Admin).</li>
+<li><code>POST /api/auth/login</code> sets an httpOnly JWT cookie. <code>GET /api/me</code> returns user and role.</li>
+<li><strong>Middleware:</strong> unauthenticated → redirect to <code>/login?next=&lt;route&gt;</code>; wrong role → <code>/403</code> page with a link back home.</li>
+<li><strong>Landing page is role-aware:</strong> cards the user cannot use are shown dimmed with a lock icon and tooltip (&quot;Requires Warden role&quot;), not hidden.</li>
+<li>Passwords hashed with bcrypt; login rate limited (5 attempts / 10 min).</li>
+</ul>
+<h3>1.3 API Conventions</h3>
+<ul>
+<li>REST under <code>/api/*</code>, JSON, consistent response <code>{ ok, data, error }</code>.</li>
+<li>Validation with Zod on every endpoint. Server-side role check on every mutation.</li>
+<li>Pagination <code>?page=&amp;limit=</code>; filters via query params.</li>
+<li>Every state change writes <code>audit_logs</code> and (where relevant) creates <code>notifications</code>.</li>
+</ul>
+<h3>1.4 Realtime</h3>
+<ul>
+<li>Use <strong>Server-Sent Events</strong> <code>GET /api/events</code> (or Supabase Realtime subscriptions). Events: <code>notification.new</code>, <code>complaint.updated</code>, <code>booking.updated</code>, <code>sla.warning</code>.</li>
+<li>Frontend: a global <code>useEvents()</code> hook updates the bell badge, toasts, and any open ticket or booking page without refresh.</li>
+</ul>
+<h3>1.5 Shared UI Requirements</h3>
+<p>Loading skeletons, empty states, error toasts, form validation messages, mobile-responsive layouts, and a persistent top bar (logo, role badge, notification bell with unread count, profile menu, logout).</p>
+<h3>1.6 Environment Variables</h3>
+<p><code>DATABASE_URL</code>, <code>JWT_SECRET</code>, <code>ANTHROPIC_API_KEY</code> (server only, never in browser code), <code>STORAGE_URL/KEY</code>, <code>SMTP_*</code> (optional), <code>CRON_SECRET</code>, <code>ACADEMIA_MODE</code> (<code>live | import | demo</code>).</p>
+<hr>
+<h2>2. Module 1: Service Desk (Hostel Complaint Management)</h2>
+<h3>2.1 Screens and Behavior</h3>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Route</th>
+<th>What must work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>New Complaint</strong></td>
+<td><code>/service-desk/new</code></td>
+<td>Form: block/floor/room (auto-filled from profile), description, category, priority. <strong>Photo Upload:</strong> camera or gallery, up to 3 images, client-side compression to ≤1 MB, preview with remove. Submit creates ticket <code>HST-YYYY-#####</code> with status <code>SUBMITTED</code></td>
+</tr>
+<tr>
+<td><strong>AI Triage</strong></td>
+<td>same page</td>
+<td>After the first photo is chosen, call <code>POST /api/complaints/ai-triage</code>. Show a &quot;Suggested: Plumbing · High · 'Leaking tap in bathroom'&quot; chip with <strong>Accept / Edit</strong>. If the call fails or times out (8 s), silently fall back to manual selection</td>
+</tr>
+<tr>
+<td><strong>My Complaints</strong></td>
+<td><code>/service-desk</code> (student)</td>
+<td>List with status chips, filters (status, category), search by ticket no.</td>
+</tr>
+<tr>
+<td><strong>Timeline / Ticket detail</strong></td>
+<td><code>/service-desk/[id]</code></td>
+<td>Photos gallery, stepper (Submitted → Warden → Office → Assigned → In Progress → Completed → Closed), remarks per step with actor and time, live updates. Student actions: reply to info request, confirm/reopen, rate</td>
+</tr>
+<tr>
+<td><strong>Warden Queue</strong></td>
+<td><code>/service-desk/queue</code></td>
+<td>Only own block. Cards sorted by priority then age. Actions: <strong>Approve / Reject (reason required) / Ask Info</strong>, each with remark</td>
+</tr>
+<tr>
+<td><strong>Office Queue</strong></td>
+<td><code>/service-desk/queue</code> (Office role)</td>
+<td>Warden-approved items. <strong>Approve &amp; Assign Worker:</strong> dropdown of <em>matching, available</em> workers (skill = category, on shift, no overlapping job) with current load shown; set deadline; remark</td>
+</tr>
+<tr>
+<td><strong>Worker Jobs</strong></td>
+<td><code>/service-desk/jobs</code></td>
+<td>Assigned jobs, <strong>Start</strong> → In Progress, <strong>Complete</strong> requires proof photo + note</td>
+</tr>
+</tbody>
+</table>
+<h3>2.2 AI Triage Spec</h3>
+<ul>
+<li><code>POST /api/complaints/ai-triage</code> (multipart image) → server calls the Claude API (vision) with a fixed prompt and returns strict JSON:
+<code>{ category, priority, summary, confidence }</code></li>
+<li><code>category</code> must be one of the DB categories; <code>priority</code> one of Low/Medium/High/Emergency; reject and fallback if JSON is invalid.</li>
+<li>Safety keywords (sparks, fire, gas, flooding, exposed wire) force <code>Emergency</code>.</li>
+<li>Rate limit: 10 calls/user/hour. Image ≤ 5 MB. Key stays server-side.</li>
+</ul>
+<h3>2.3 Workflow State Machine (enforce on the server)</h3>
+<table>
+<thead>
+<tr>
+<th>From</th>
+<th>Action (actor)</th>
+<th>To</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SUBMITTED</td>
+<td>approve (Warden)</td>
+<td>WARDEN_APPROVED</td>
+</tr>
+<tr>
+<td>SUBMITTED</td>
+<td>reject / ask info (Warden)</td>
+<td>REJECTED / INFO_REQUESTED</td>
+</tr>
+<tr>
+<td>INFO_REQUESTED</td>
+<td>student replies</td>
+<td>SUBMITTED</td>
+</tr>
+<tr>
+<td>WARDEN_APPROVED</td>
+<td>approve+assign (Office)</td>
+<td>ASSIGNED</td>
+</tr>
+<tr>
+<td>WARDEN_APPROVED</td>
+<td>reject (Office)</td>
+<td>REJECTED</td>
+</tr>
+<tr>
+<td>ASSIGNED</td>
+<td>start (Worker)</td>
+<td>IN_PROGRESS</td>
+</tr>
+<tr>
+<td>IN_PROGRESS</td>
+<td>complete + proof (Worker)</td>
+<td>COMPLETED</td>
+</tr>
+<tr>
+<td>COMPLETED</td>
+<td>confirm (Student)</td>
+<td>CLOSED</td>
+</tr>
+<tr>
+<td>COMPLETED</td>
+<td>reopen (Student, reason)</td>
+<td>REOPENED → back to Office queue</td>
+</tr>
+</tbody>
+</table>
+<p>Any transition not in the table returns <code>409</code>. Each transition inserts a <code>complaint_timeline</code> row and a notification to the next actor and the student.</p>
+<h3>2.4 SLA Enforcement</h3>
+<ul>
+<li>SLA per category and priority (configurable in Admin → SLA Config). Defaults: Emergency 4 h, High 24 h, Medium 48 h, Low 72 h total; warden stage 12 h, office stage 24 h.</li>
+<li>A scheduled job (every 5 min) checks open tickets: at <strong>80% elapsed</strong> → <code>sla.warning</code> to current owner; at <strong>100%</strong> → mark <code>sla_breached</code>, notify next role up; at <strong>150%</strong> → notify Super Admin. Each escalation is logged in the timeline (&quot;Auto-escalated: SLA breached&quot;).</li>
+</ul>
+<h3>2.5 Acceptance Criteria</h3>
+<ol>
+<li>Student with a photo creates a ticket in under 60 s; ticket appears in their list instantly.</li>
+<li>AI suggestion appears within 8 s or falls back gracefully.</li>
+<li>Warden only sees own-block tickets; other wardens get <code>403</code> via direct URL.</li>
+<li>A worker with an overlapping job never appears in the assign dropdown.</li>
+<li>Illegal transitions are rejected; every transition shows in the timeline with remark.</li>
+<li>Overdue tickets show a red SLA badge and trigger escalation notifications.</li>
+</ol>
+<hr>
+<h2>3. Module 2: Smart Resource Allocation</h2>
+<h3>3.1 Screens and Behavior</h3>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Route</th>
+<th>What must work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Browse Resources</strong></td>
+<td><code>/resources</code></td>
+<td>Cards with type filter, capacity, features, status; search</td>
+</tr>
+<tr>
+<td><strong>Book / New Request</strong></td>
+<td><code>/resources/book</code></td>
+<td>Pick type, date, start/end, expected capacity, required features, purpose → <strong>live availability check</strong> as fields change</td>
+</tr>
+<tr>
+<td><strong>Conflict Detection</strong></td>
+<td>same</td>
+<td>If the slot overlaps an approved allocation, or lies outside availability rules or in a blackout: block submit, show &quot;Seminar Hall A is booked 2–4 PM by Dept of CSE&quot; (requester name hidden for privacy: show department)</td>
+</tr>
+<tr>
+<td><strong>Alternatives</strong></td>
+<td>same</td>
+<td>On conflict, show up to 5 options: (a) other free resources of the same type with capacity ≥ requested, ranked by closeness of capacity and same building; (b) nearest free slots for the same resource (±3 h, next 3 days). One click fills the form</td>
+</tr>
+<tr>
+<td><strong>Calendar</strong></td>
+<td><code>/resources/calendar</code></td>
+<td>Day/week view per resource (FullCalendar), color by status (Pending amber, Approved green, Blocked grey); click a free slot to start a request</td>
+</tr>
+<tr>
+<td><strong>My Requests</strong></td>
+<td><code>/resources/requests</code></td>
+<td>Status tracking with timeline and remarks; cancel while Pending/Approved</td>
+</tr>
+<tr>
+<td><strong>Manager Panel</strong></td>
+<td><code>/resources/manage</code></td>
+<td>Register/edit resources, set weekly availability, blackout dates, approve/reject requests with remark. Approval re-runs conflict check</td>
+</tr>
+</tbody>
+</table>
+<h3>3.2 Conflict Engine (single shared function <code>checkConflict</code>)</h3>
+<pre><code class="language-sql">SELECT 1 FROM allocations
+WHERE resource_id = :rid
+  AND status IN (&#39;APPROVED&#39;,&#39;ALLOCATED&#39;)
+  AND start_time &lt; :end AND end_time &gt; :start
+LIMIT 1;
+</code></pre>
+<ul>
+<li>Also validates: within <code>availability_rules</code>, outside <code>blackout_periods</code>, resource status Active, <code>end &gt; start</code>, not in the past.</li>
+<li>Approval runs inside a transaction with <code>SELECT ... FOR UPDATE</code> on the resource row so two managers can't approve overlapping requests.</li>
+<li>The same function is used for <strong>worker assignment</strong> in Service Desk.</li>
+</ul>
+<h3>3.3 Acceptance Criteria</h3>
+<ol>
+<li>Two overlapping requests: the second is blocked at creation <em>or</em> fails at approval with a clear message.</li>
+<li>Alternatives always return only truly free options (verified by re-running <code>checkConflict</code>).</li>
+<li>Calendar and request status update live when a manager approves.</li>
+<li>A resource under maintenance or blackout cannot be booked.</li>
+<li>Cancelling an approved booking frees the slot immediately.</li>
+</ol>
+<hr>
+<h2>4. Module 3: Analytics (Utilization and SLA Dashboard)</h2>
+<h3>4.1 Screens</h3>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Route</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Overview</strong></td>
+<td><code>/analytics</code></td>
+<td>KPI tiles: total complaints, open, avg resolution time, SLA breach %, resource utilization %, approval rate</td>
+</tr>
+<tr>
+<td><strong>Utilization %</strong></td>
+<td><code>/analytics/utilization</code></td>
+<td>Bar chart per resource and per type; date-range filter; table sortable by utilization; idle-resource list (&lt; 10%)</td>
+</tr>
+<tr>
+<td><strong>Peak Heatmap</strong></td>
+<td><code>/analytics/heatmap</code></td>
+<td>Grid: days (Mon–Sun) × hours (8 AM–8 PM); cell intensity = booked share; hover shows count; filter by resource type/building</td>
+</tr>
+<tr>
+<td><strong>SLA Tracker</strong></td>
+<td><code>/analytics/sla</code></td>
+<td>Open tickets ranked by time remaining, breached list, breach rate by category and block, avg time per stage (warden / office / worker), worker performance table</td>
+</tr>
+</tbody>
+</table>
+<h3>4.2 Formulas</h3>
+<ul>
+<li><strong>Utilization %</strong> = booked hours ÷ available hours (from availability rules, minus blackouts) in the selected range.</li>
+<li><strong>Heatmap cell</strong> = (allocations overlapping that hour-slot across the range) ÷ (resources × number of that weekday in range).</li>
+<li><strong>SLA breach %</strong> = breached tickets ÷ tickets closed or overdue in range.</li>
+<li><strong>Avg resolution</strong> = mean(<code>closed_at − created_at</code>) for closed tickets.</li>
+</ul>
+<h3>4.3 Endpoints</h3>
+<p><code>GET /api/analytics/summary</code>, <code>/utilization?from=&amp;to=&amp;type=</code>, <code>/heatmap?from=&amp;to=&amp;type=</code>, <code>/sla?from=&amp;to=&amp;block=</code>, plus <code>?format=csv</code> on each for export.</p>
+<h3>4.4 Acceptance Criteria</h3>
+<p>Numbers must match the seeded data (verified by a hand-calculated example); filters change charts without page reload; a Warden sees only their block; CSV export downloads and opens correctly.</p>
+<hr>
+<h2>5. Module 4: Notifications Centre</h2>
+<h3>5.1 Screens and Behavior</h3>
+<ul>
+<li><strong>Bell</strong> in the top bar with unread count (live via SSE) and a dropdown of the latest 5.</li>
+<li><strong><code>/notifications</code>:</strong> full list, tabs <em>All / Unread / Escalations</em>, per-item <strong>Mark read</strong>, <strong>Mark all read</strong>, delete, and click-through to the related ticket/booking/page.</li>
+<li><strong>Toasts</strong> for live events while the user is on any page.</li>
+</ul>
+<h3>5.2 Notification Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Recipient(s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complaint submitted</td>
+<td>Block warden</td>
+</tr>
+<tr>
+<td>Warden approve / reject / info request</td>
+<td>Student (and Office on approve)</td>
+</tr>
+<tr>
+<td>Worker assigned</td>
+<td>Worker, Student</td>
+</tr>
+<tr>
+<td>Job started / completed</td>
+<td>Student (completed also asks for confirmation)</td>
+</tr>
+<tr>
+<td>Ticket reopened</td>
+<td>Office Admin</td>
+</tr>
+<tr>
+<td>SLA 80% / 100% / 150%</td>
+<td>Current owner / next role / Admin (type = <code>ESCALATION</code>)</td>
+</tr>
+<tr>
+<td>Booking request created</td>
+<td>Resource Manager</td>
+</tr>
+<tr>
+<td>Booking approved / rejected / cancelled</td>
+<td>Requester</td>
+</tr>
+<tr>
+<td>Attendance below threshold (AcadLoop)</td>
+<td>Student</td>
+</tr>
+<tr>
+<td>New user registered (staff role request)</td>
+<td>Admin</td>
+</tr>
+</tbody>
+</table>
+<h3>5.3 Data and Endpoints</h3>
+<p><code>notifications(id, user_id, type, title, message, link, is_read, created_at)</code>.
+<code>GET /api/notifications?filter=</code>, <code>PATCH /api/notifications/:id/read</code>, <code>PATCH /api/notifications/read-all</code>, <code>DELETE /api/notifications/:id</code>, <code>GET /api/events</code> (SSE).
+Optional: email via Nodemailer for Emergency and escalation types.</p>
+<h3>5.4 Acceptance Criteria</h3>
+<p>A status change made by one user shows on another user's bell within 3 seconds without refresh; unread count is accurate after mark-read; the link opens the exact record.</p>
+<hr>
+<h2>6. Module 5: AcadLoop (SRM Academia Data Sync)</h2>
+<h3>6.1 Important reality check</h3>
+<p>SRM Academia and the Student Portal have <strong>no public API</strong>. Any live fetch is an unofficial integration that can break, and it involves a student's institutional credentials. Design it so the product works even if live sync is unavailable, and get the team's approval on privacy before demoing live logins. Use an <strong>adapter pattern with three modes</strong> (<code>ACADEMIA_MODE</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>How it works</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>live</strong></td>
+<td>Student enters Academia credentials on a consent screen; a server-side adapter logs in once, fetches attendance/marks/timetable, stores only the parsed data, and <strong>discards the password and session immediately</strong> (never persisted or logged)</td>
+<td>Optional, only if permitted and stable</td>
+</tr>
+<tr>
+<td><strong>import</strong></td>
+<td>Student uploads a <strong>screenshot or PDF</strong> of their Academia attendance/marks/timetable page. The Claude API (vision) extracts the tables into JSON; the student reviews and confirms before saving</td>
+<td>Recommended primary path, no credentials involved</td>
+</tr>
+<tr>
+<td><strong>demo</strong></td>
+<td>Seeded sample data for demo accounts</td>
+<td>Hackathon demo and fallback</td>
+</tr>
+</tbody>
+</table>
+<p>All three modes return the same normalized shape, so the UI doesn't change.</p>
+<h3>6.2 Screens</h3>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Route</th>
+<th>What must work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Connect / Sync</strong></td>
+<td><code>/acadloop</code></td>
+<td>Choose mode, consent text, &quot;Last synced: <time>&quot;, <strong>Sync now</strong> button, clear errors</td>
+</tr>
+<tr>
+<td><strong>Attendance</strong></td>
+<td><code>/acadloop/attendance</code></td>
+<td>Per-course table: conducted, attended, %, status badge (≥75% green, 65–75% amber, &lt;65% red). <strong>Bunk calculator:</strong> &quot;You can skip N more classes&quot; or &quot;Attend next N classes to reach 75%&quot;</td>
+</tr>
+<tr>
+<td><strong>Marks</strong></td>
+<td><code>/acadloop/marks</code></td>
+<td>Per-course internal marks by test, total, and a simple chart; highlights low components</td>
+</tr>
+<tr>
+<td><strong>Timetable</strong></td>
+<td><code>/acadloop/timetable</code></td>
+<td>Weekly grid by day order/hours with course, faculty, and room; &quot;today&quot; highlight and &quot;next class&quot; card</td>
+</tr>
+</tbody>
+</table>
+<h3>6.3 Normalized Data Shape</h3>
+<pre><code class="language-json">{
+  &#34;attendance&#34;: [{&#34;course&#34;:&#34;&#34;,&#34;code&#34;:&#34;&#34;,&#34;conducted&#34;:0,&#34;attended&#34;:0,&#34;percent&#34;:0}],
+  &#34;marks&#34;: [{&#34;course&#34;:&#34;&#34;,&#34;code&#34;:&#34;&#34;,&#34;tests&#34;:[{&#34;name&#34;:&#34;&#34;,&#34;scored&#34;:0,&#34;max&#34;:0}]}],
+  &#34;timetable&#34;: [{&#34;day&#34;:1,&#34;slot&#34;:1,&#34;course&#34;:&#34;&#34;,&#34;faculty&#34;:&#34;&#34;,&#34;room&#34;:&#34;&#34;}],
+  &#34;syncedAt&#34;: &#34;ISO-8601&#34;
+}
+</code></pre>
+<p>Tables: <code>academia_snapshots(id, user_id, kind, payload_json, source_mode, synced_at)</code>, kept per user, viewable and <strong>deletable by the user</strong> (&quot;Delete my data&quot;).</p>
+<h3>6.4 Endpoints</h3>
+<p><code>POST /api/acadloop/sync</code> (mode-specific), <code>POST /api/acadloop/import</code> (image/PDF → parsed JSON preview), <code>POST /api/acadloop/import/confirm</code>, <code>GET /api/acadloop/attendance|marks|timetable</code>, <code>DELETE /api/acadloop/data</code>.</p>
+<h3>6.5 Cross-Module Value</h3>
+<ul>
+<li>Attendance below 75% → notification (Module 4).</li>
+<li>Timetable is used as a hint when booking a <strong>study room</strong> or scheduling a <strong>worker visit</strong> (&quot;your class ends at 11:50 AM&quot;).</li>
+</ul>
+<h3>6.6 Acceptance Criteria</h3>
+<p>Import mode extracts a sample screenshot correctly and requires user confirmation; bunk calculator matches hand-calculated values; no passwords appear in DB, logs, or network responses; demo mode works offline; user can delete all synced data.</p>
+<hr>
+<h2>7. Module 6: Admin (User and System Administration)</h2>
+<h3>7.1 Screens</h3>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Route</th>
+<th>What must work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Users</strong></td>
+<td><code>/admin/users</code></td>
+<td>Table with search/filter by role/block; create, edit, deactivate; reset password; bulk CSV import of students</td>
+</tr>
+<tr>
+<td><strong>Roles</strong></td>
+<td><code>/admin/roles</code></td>
+<td>Assign roles (Student, Warden, Office Admin, Worker, Faculty, Resource Manager, Admin); approve pending staff-role requests; view permission matrix</td>
+</tr>
+<tr>
+<td><strong>Hostel Blocks</strong></td>
+<td><code>/admin/blocks</code></td>
+<td>Add blocks, assign warden, floors/rooms count</td>
+</tr>
+<tr>
+<td><strong>Categories</strong></td>
+<td><code>/admin/categories</code></td>
+<td>Manage complaint categories, default priority, icon</td>
+</tr>
+<tr>
+<td><strong>SLA Config</strong></td>
+<td><code>/admin/sla</code></td>
+<td>Edit SLA hours per category × priority and per stage; changes apply to new tickets</td>
+</tr>
+<tr>
+<td><strong>Worker Rosters</strong></td>
+<td><code>/admin/workers</code></td>
+<td>Add workers, skills, weekly shift, active/on-leave; leave blocks their availability (feeds <code>checkConflict</code>)</td>
+</tr>
+<tr>
+<td><strong>Resources</strong></td>
+<td><code>/admin/resources</code></td>
+<td>Override/edit any resource (same forms as Manager panel)</td>
+</tr>
+<tr>
+<td><strong>Audit Log</strong></td>
+<td><code>/admin/audit</code></td>
+<td>Searchable list of actions with actor and timestamp</td>
+</tr>
+</tbody>
+</table>
+<h3>7.2 Acceptance Criteria</h3>
+<p>Changing a user's role takes effect on next request (session re-check); deactivated users cannot log in; SLA edits change the deadline on the next new ticket; a worker set to &quot;on leave&quot; disappears from assignment lists; every admin action is in the audit log.</p>
+<hr>
+<h2>8. Cross-Module Events (how the pieces connect)</h2>
+<table>
+<thead>
+<tr>
+<th>Trigger</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complaint assigned</td>
+<td>Worker allocation created via <code>checkConflict</code> → visible in worker's schedule</td>
+</tr>
+<tr>
+<td>SLA threshold hit</td>
+<td>Notification + timeline entry + analytics SLA tracker updates</td>
+</tr>
+<tr>
+<td>Booking approved</td>
+<td>Calendar updates, notification, utilization recalculated</td>
+</tr>
+<tr>
+<td>Attendance sync</td>
+<td>Threshold check → notification</td>
+</tr>
+<tr>
+<td>Admin edits SLA/roles/workers</td>
+<td>Immediately reflected in Service Desk assignment and guards</td>
+</tr>
+</tbody>
+</table>
+<p>Implement as a small internal function <code>emit(event, payload)</code> that writes notifications, audit log, and pushes SSE, so modules don't call each other directly.</p>
+<hr>
+<h2>9. Landing Page Behavior (the screen in your screenshot)</h2>
+<ul>
+<li>Each <strong>card</strong> is a link to its root route (1.1); each <strong>tag</strong> is a deep link.</li>
+<li>Signed-out click → <code>/login?next=&lt;route&gt;</code>; after login, redirect to that route.</li>
+<li>Signed-in but unauthorized → card shows lock and tooltip; click shows &quot;Requires <role>&quot; toast.</li>
+<li>Card corner badges show live counts (Service Desk: open tickets, Notifications: unread, AcadLoop: attendance warnings).</li>
+<li>Keyboard accessible (Tab/Enter) and works on mobile.</li>
+</ul>
+<hr>
+<h2>10. Database Additions to the Base Schema</h2>
+<pre><code>notifications(id, user_id, type, title, message, link, is_read, created_at)
+sla_rules(id, category_id, priority, total_hours, warden_hours, office_hours)
+complaints  + sla_due_at, sla_breached, escalation_level
+workers(id, user_id, skill_category_id, shift_json, status)          -- also a resource row of type WORKER
+academia_snapshots(id, user_id, kind, payload_json, source_mode, synced_at)
+audit_logs(id, actor_id, action, entity, entity_id, meta_json, created_at)
+</code></pre>
+<p>Indexes: <code>allocations(resource_id, start_time, end_time)</code>, <code>complaints(status, block_id)</code>, <code>notifications(user_id, is_read)</code>.</p>
+<hr>
+<h2>11. Seed Data and Demo Accounts</h2>
+<ul>
+<li>Blocks A–C with 3 wardens; 1 Office Admin; 6 workers (2 electricians, 2 plumbers, 1 carpenter, 1 housekeeping); 1 Super Admin.</li>
+<li>15 resources (classrooms, labs, seminar halls, 2 vehicles, 3 projectors) with weekly availability.</li>
+<li>30 historical complaints across categories/statuses (so analytics has data), 40 bookings across a month (so the heatmap is meaningful).</li>
+<li>Demo logins: <code>student@srmist.edu.in</code>, <code>warden@…</code>, <code>office@…</code>, <code>worker@…</code>, <code>faculty@…</code>, <code>manager@…</code>, <code>admin@…</code> with a shared demo password shown only in the README.</li>
+<li>AcadLoop demo data for the student account.</li>
+</ul>
+<hr>
+<h2>12. QA Matrix: &quot;Does every click work?&quot;</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Test</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Click each of the 6 cards signed out</td>
+<td>Login, then redirected to that module</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Click each of the 18 tags</td>
+<td>Lands on the correct sub-page</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Student raises complaint with photo</td>
+<td>Ticket created, AI chip shown, warden notified</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Warden approves, Office assigns, Worker completes, Student closes</td>
+<td>Timeline complete with remarks, bell notifications at each step</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Warden of Block B opens Block A ticket URL</td>
+<td>403</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Book an overlapping slot</td>
+<td>Blocked with alternatives; picking one succeeds</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Manager approves two overlapping pending requests</td>
+<td>Second fails cleanly</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Let a ticket pass its SLA (shorten SLA in Admin)</td>
+<td>Warning, breach, escalation notifications</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Open Utilization, Heatmap, SLA pages</td>
+<td>Charts match seeded numbers; CSV downloads</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Mark notification read / read all</td>
+<td>Count updates live</td>
+</tr>
+<tr>
+<td>11</td>
+<td>AcadLoop import with a screenshot</td>
+<td>Parsed preview, confirm, saved; bunk calc correct</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Admin changes role, deactivates user, sets worker on leave</td>
+<td>Effects apply immediately</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Refresh every page mid-flow</td>
+<td>State persists, no crashes</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Phone-width viewport</td>
+<td>All screens usable</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Done = all 14 pass with no console errors.</strong></p>
+<hr>
+<h2>13. Build Order (do it in this sequence)</h2>
+<ol>
+<li><strong>Foundation:</strong> DB + seed, auth, role middleware, top bar, <strong>route shells for every path in 1.1</strong> (so every card click lands somewhere).</li>
+<li><strong>Service Desk core</strong> (2.1 to 2.3) + notifications table and bell (SSE).</li>
+<li><strong>Resource module</strong> with <code>checkConflict</code>, calendar, alternatives.</li>
+<li><strong>Admin module</strong> (users, roles, blocks, categories, SLA, workers), because other modules depend on this config.</li>
+<li><strong>Analytics</strong> (needs data from steps 2 to 3).</li>
+<li><strong>SLA scheduler + escalation</strong>.</li>
+<li><strong>AcadLoop</strong> (demo mode first, then import mode, live mode last and only if approved).</li>
+<li><strong>Landing page wiring</strong> (badges, locks, deep links), full QA matrix, deploy, backup demo video.</li>
+</ol>
+<p><strong>Minimum hackathon-safe cut if time runs out:</strong> ship 1 to 5 fully working, AcadLoop in demo/import mode, and keep live Academia sync as a described roadmap item.</p>
+
+</body></html>
